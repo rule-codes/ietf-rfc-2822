@@ -36,16 +36,30 @@ extension IETF.RFC.`2822` {
             self.zone = zone
         }
 
+        /// Creates a date-time from its fields.
+        ///
+        /// The year, day, hour, minute and second are the values of the
+        /// date-time's fields, so each is any integer type. A value that is out
+        /// of range, or that `Int` cannot hold, throws.
         public init(
             dayOfWeek: DayOfWeek? = nil,
-            day: Int,
+            day: some BinaryInteger,
             month: Month,
-            year: Int,
-            hour: Int,
-            minute: Int,
-            second: Int = 0,
+            year: some BinaryInteger,
+            hour: some BinaryInteger,
+            minute: some BinaryInteger,
+            second: some BinaryInteger,
             zone: Zone = .offset(minutes: 0)
         ) throws(Error) {
+            guard let year = Int(exactly: year) else { throw Error.invalidComponent("year", "\(year)") }
+            guard let day = Int(exactly: day) else { throw Error.invalidComponent("day", "\(day)") }
+            guard let hour = Int(exactly: hour) else { throw Error.invalidComponent("hour", "\(hour)") }
+            guard let minute = Int(exactly: minute) else {
+                throw Error.invalidComponent("minute", "\(minute)")
+            }
+            guard let second = Int(exactly: second) else {
+                throw Error.invalidComponent("second", "\(second)")
+            }
             guard
                 day >= 1 && day <= IETF.RFC.`2822`.Timestamp.daysInMonth(month: month.rawValue, year: year)
             else { throw Error.invalidComponent("day", "\(day)") }
@@ -75,6 +89,31 @@ extension IETF.RFC.`2822` {
                 zone: zone
             )
         }
+    }
+}
+
+extension IETF.RFC.`2822`.Timestamp {
+
+    /// Creates a date-time from its fields, with the second zero.
+    public init(
+        dayOfWeek: DayOfWeek? = nil,
+        day: some BinaryInteger,
+        month: Month,
+        year: some BinaryInteger,
+        hour: some BinaryInteger,
+        minute: some BinaryInteger,
+        zone: Zone = .offset(minutes: 0)
+    ) throws(Error) {
+        try self.init(
+            dayOfWeek: dayOfWeek,
+            day: day,
+            month: month,
+            year: year,
+            hour: hour,
+            minute: minute,
+            second: 0,
+            zone: zone
+        )
     }
 }
 
@@ -282,9 +321,7 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
 
         func peekLetters(_ count: Int) -> String? {
             guard idx + count <= end else { return nil }
-            for offset in 0..<count {
-                guard codeArray[idx + offset].isLetter else { return nil }
-            }
+            guard codeArray[idx..<(idx + count)].allSatisfy(\.isLetter) else { return nil }
             return String(ascii: codeArray[idx..<(idx + count)]).lowercased()
         }
 

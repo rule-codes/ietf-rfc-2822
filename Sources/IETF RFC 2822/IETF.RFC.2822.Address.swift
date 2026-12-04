@@ -25,55 +25,6 @@ extension IETF.RFC.`2822` {
 }
 
 extension IETF.RFC.`2822`.Address {
-    public enum Kind: Hashable, Sendable {
-        case mailbox(IETF.RFC.`2822`.Mailbox)
-        case group(String, [IETF.RFC.`2822`.Mailbox])
-    }
-}
-
-#if !hasFeature(Embedded)
-    extension IETF.RFC.`2822`.Address.Kind {
-        private enum CodingKeys: String, CodingKey {
-            case mailbox
-            case group
-        }
-
-        private enum PayloadKeys: String, CodingKey {
-            case _0
-            case _1
-        }
-
-        public init(from decoder: any Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            if container.contains(.mailbox) {
-                let payload = try container.nestedContainer(
-                    keyedBy: PayloadKeys.self,
-                    forKey: .mailbox
-                )
-                let mailbox = try payload.decode(IETF.RFC.`2822`.Mailbox.self, forKey: ._0)
-                self = .mailbox(mailbox)
-            } else if container.contains(.group) {
-                let payload = try container.nestedContainer(
-                    keyedBy: PayloadKeys.self,
-                    forKey: .group
-                )
-                let displayName = try payload.decode(String.self, forKey: ._0)
-                let members = try payload.decode([IETF.RFC.`2822`.Mailbox].self, forKey: ._1)
-                try IETF.RFC.`2822`.Mailbox.validateDisplayName(displayName)
-                self = .group(displayName, members)
-            } else {
-                throw DecodingError.dataCorrupted(
-                    DecodingError.Context(
-                        codingPath: container.codingPath,
-                        debugDescription: "Expected a 'mailbox' or 'group' key"
-                    )
-                )
-            }
-        }
-    }
-#endif
-
-extension IETF.RFC.`2822`.Address {
 
     fileprivate static func preconditionGroupDisplayNameInjectionSafe(_ displayName: String) {
         precondition(
@@ -192,17 +143,14 @@ extension IETF.RFC.`2822`.Address: ASCII.Parseable {
                 displayNameCodes.removeLast()
             }
 
-            var displayName: String
-
-            if !displayNameCodes.isEmpty && displayNameCodes.first == ASCII.Code.quotationMark
-                && displayNameCodes.last == ASCII.Code.quotationMark
-            {
-                displayName = String(
-                    ascii: displayNameCodes.dropFirst().dropLast()
-                )
-            } else {
-                displayName = String(ascii: displayNameCodes)
-            }
+            let displayName =
+                if !displayNameCodes.isEmpty && displayNameCodes.first == ASCII.Code.quotationMark
+                    && displayNameCodes.last == ASCII.Code.quotationMark
+                {
+                    String(ascii: displayNameCodes.dropFirst().dropLast())
+                } else {
+                    String(ascii: displayNameCodes)
+                }
 
             do throws(IETF.RFC.`2822`.Mailbox.Error) {
                 try IETF.RFC.`2822`.Mailbox.validateDisplayName(displayName)
@@ -324,5 +272,4 @@ extension IETF.RFC.`2822`.Address: CustomStringConvertible {
 
 #if !hasFeature(Embedded)
     extension IETF.RFC.`2822`.Address: Codable {}
-    extension IETF.RFC.`2822`.Address.Kind: Codable {}
 #endif

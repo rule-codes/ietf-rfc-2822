@@ -1,6 +1,6 @@
 import Testing
 
-@testable import RFC_2822
+@testable import IETF_RFC_2822
 
 enum `IETF.RFC.2822.Timestamp Zone Minutes Tests` {}
 

@@ -67,26 +67,15 @@ extension IETF.RFC.`2822`.Message {
         var headerEndIndex: Int?
         var bodyStartIndex: Int?
 
-        if codeArray.count >= 4 {
-            for i in 0..<(codeArray.count - 3) {
-                if codeArray[i] == ASCII.Code.cr && codeArray[i + 1] == ASCII.Code.lf
-                    && codeArray[i + 2] == ASCII.Code.cr && codeArray[i + 3] == ASCII.Code.lf
-                {
-                    headerEndIndex = i
-                    bodyStartIndex = i + 4
-                    break
-                }
-            }
-        }
+        let blankLineCRLF: [ASCII.Code] = [.cr, .lf, .cr, .lf]
+        let blankLineLF: [ASCII.Code] = [.lf, .lf]
 
-        if headerEndIndex == nil && codeArray.count >= 2 {
-            for i in 0..<(codeArray.count - 1) {
-                if codeArray[i] == ASCII.Code.lf && codeArray[i + 1] == ASCII.Code.lf {
-                    headerEndIndex = i
-                    bodyStartIndex = i + 2
-                    break
-                }
-            }
+        if let start = codeArray.indices.first(where: { codeArray[$0...].starts(with: blankLineCRLF) }) {
+            headerEndIndex = start
+            bodyStartIndex = start + blankLineCRLF.count
+        } else if let start = codeArray.indices.first(where: { codeArray[$0...].starts(with: blankLineLF) }) {
+            headerEndIndex = start
+            bodyStartIndex = start + blankLineLF.count
         }
 
         let fieldsBytes: [Byte]
