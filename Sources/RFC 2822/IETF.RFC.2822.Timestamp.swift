@@ -291,7 +291,7 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
         func parseDigits(max: Int) -> (value: Int, count: Int)? {
             var value = 0
             var count = 0
-            while idx < end, count < max, let digit = codeArray[idx].digitValue {
+            while idx < end, count < max, let digit = ASCII.Decimal.value(codeArray[idx]) {
                 value = value * 10 + Int(digit)
                 idx += 1
                 count += 1
