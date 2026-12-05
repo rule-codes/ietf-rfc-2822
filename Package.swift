@@ -12,8 +12,7 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "RFC 2822", targets: ["RFC 2822"]),
-        .library(name: "RFC 2822 Foundation", targets: ["RFC 2822 Foundation"]),
+        .library(name: "IETF RFC 2822", targets: ["IETF RFC 2822"])
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc", branch: "main"),
@@ -32,7 +31,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "RFC 2822",
+            name: "IETF RFC 2822",
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Binary", package: "binary"),
@@ -41,22 +40,10 @@ let package = Package(
                 .product(name: "ASCII", package: "ascii"),
             ]
         ),
-        .target(
-            name: "RFC 2822 Foundation",
-            dependencies: [
-                .target(name: "RFC 2822")
-            ]
-        ),
         .testTarget(
-            name: "RFC 2822 Foundation Tests",
+            name: "IETF RFC 2822 Tests",
             dependencies: [
-                .target(name: "RFC 2822")
-            ]
-        ),
-        .testTarget(
-            name: "RFC 2822 Tests",
-            dependencies: [
-                .target(name: "RFC 2822")
+                .target(name: "IETF RFC 2822")
             ]
         ),
     ],

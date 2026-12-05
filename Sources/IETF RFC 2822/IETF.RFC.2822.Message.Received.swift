@@ -101,7 +101,7 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Parseable {
                     let tokenString = String(ascii: currentToken)
                     if let name = currentName {
                         tokens.append(
-                            NameValuePair(__unchecked: (), name: name, value: tokenString)
+                            NameValuePair(name: name, value: tokenString)
                         )
                         currentName = nil
                     } else {
@@ -117,10 +117,10 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Parseable {
         if !currentToken.isEmpty {
             let tokenString = String(ascii: currentToken)
             if let name = currentName {
-                tokens.append(NameValuePair(__unchecked: (), name: name, value: tokenString))
+                tokens.append(NameValuePair(name: name, value: tokenString))
             } else if !tokenString.isEmpty {
 
-                tokens.append(NameValuePair(__unchecked: (), name: tokenString, value: ""))
+                tokens.append(NameValuePair(name: tokenString, value: ""))
             }
         }
 
