@@ -25,7 +25,7 @@ extension IETF.RFC.`2822`.Message.ID {
 
     private static func codes(
         _ string: String,
-        orThrow failure: () -> Error
+        orThrow failure: () -> IETF.RFC.`2822`.Message.ID.Error
     ) throws(Error) -> [ASCII.Code] {
         do throws(ASCII.Code.Error) {
             return try [Byte](utf8: string).map { byte throws(ASCII.Code.Error) in try ASCII.Code(byte) }
