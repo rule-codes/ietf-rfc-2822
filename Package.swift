@@ -35,6 +35,7 @@ let package = Package(
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Binary", package: "binary"),
+                .product(name: "Binary Standard Library Integration", package: "binary"),
                 .product(name: "INCITS 4 1986", package: "incits-4-1986"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "ASCII", package: "ascii"),
