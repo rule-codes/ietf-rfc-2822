@@ -1,6 +1,6 @@
 # ietf-rfc-2822
 
-Use this package when you read or write Internet messages in the RFC 2822 format: addresses, the date-time, message IDs, the header fields and the body. Start from `IETF.RFC.`2822`.Message` for a whole message, `IETF.RFC.`2822`.Fields` for the header block, `IETF.RFC.`2822`.Mailbox` or `IETF.RFC.`2822`.Address` for one address, and `IETF.RFC.`2822`.Timestamp` for a date. RFC 5322 replaced RFC 2822; for that format use swift-rfc-5322.
+Use this package when you read or write Internet messages in the RFC 2822 format: addresses, the date-time, message IDs, the header fields and the body. Start from `IETF.RFC.`2822`.Message` for a whole message, `IETF.RFC.`2822`.Fields` for the header block, `IETF.RFC.`2822`.Mailbox` or `IETF.RFC.`2822`.Address` for one address, and `IETF.RFC.`2822`.Timestamp` for a date. RFC 5322 replaced RFC 2822; for that format use ietf-rfc-5322.
 
 ## Laws
 
