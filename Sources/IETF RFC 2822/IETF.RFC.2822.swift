@@ -3,7 +3,7 @@ public import IETF_RFC
 import INCITS_4_1986
 
 extension IETF.RFC {
-    public enum `2822` {}
+    @frozen public enum `2822` {}
 }
 
 extension IETF.RFC.`2822` {

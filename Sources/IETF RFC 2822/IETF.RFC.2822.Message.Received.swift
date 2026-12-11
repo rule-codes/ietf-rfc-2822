@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822`.Message {
 
-    public struct Received: Hashable, Sendable {
+    @frozen public struct Received: Hashable, Sendable {
         public let tokens: [NameValuePair]
         public let timestamp: IETF.RFC.`2822`.Timestamp
 

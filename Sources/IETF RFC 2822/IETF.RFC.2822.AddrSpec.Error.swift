@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.AddrSpec {
 
-    public enum Error: Swift::Error, Sendable, Equatable {
+    @frozen public enum Error: Swift::Error, Sendable, Equatable {
 
         case empty
 

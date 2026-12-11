@@ -1,5 +1,5 @@
 extension IETF.RFC.`2822`.Address {
-    public enum Kind: Hashable, Sendable {
+    @frozen public enum Kind: Hashable, Sendable {
         case mailbox(IETF.RFC.`2822`.Mailbox)
         case group(String, [IETF.RFC.`2822`.Mailbox])
     }

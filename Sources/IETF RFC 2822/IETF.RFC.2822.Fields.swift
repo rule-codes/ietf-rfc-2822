@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    public struct Fields: Sendable {
+    @frozen public struct Fields: Sendable {
 
         public let originationDate: IETF.RFC.`2822`.Timestamp
         public let from: [Mailbox]

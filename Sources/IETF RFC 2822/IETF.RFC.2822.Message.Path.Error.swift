@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Message.Path {
 
-    public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
         case empty
         case missingAngleBrackets(_ value: String)
         case invalidAddrSpec(_ underlying: IETF.RFC.`2822`.AddrSpec.Error)

@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Timestamp {
 
-    public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
         case empty
         case invalidFormat(_ value: String)
         case invalidMonthName(_ value: String)

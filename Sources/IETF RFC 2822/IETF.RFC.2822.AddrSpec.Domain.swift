@@ -4,8 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822`.AddrSpec {
 
-    /// An addr-spec's domain: a dot-atom, or a domain literal such as `[192.0.2.1]`, which DNS names don't cover.
-    public struct Domain: Sendable {
+    @frozen public struct Domain: Sendable {
 
         public let value: String
 

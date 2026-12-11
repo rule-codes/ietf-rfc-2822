@@ -2,7 +2,7 @@ public import Binary
 
 extension IETF.RFC.`2822`.Message {
 
-    public struct Body: Hashable, Sendable {
+    @frozen public struct Body: Hashable, Sendable {
 
         public let bytes: [Byte]
 

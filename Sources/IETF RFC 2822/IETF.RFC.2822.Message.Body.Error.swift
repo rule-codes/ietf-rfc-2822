@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Message.Body {
 
-    public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
         case never
     }
 }

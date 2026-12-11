@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    public struct Address: Sendable {
+    @frozen public struct Address: Sendable {
         public let kind: Kind
 
         init(__unchecked: Void, kind: Kind) {

@@ -1,5 +1,5 @@
 extension IETF.RFC.`2822`.AddrSpec.Parse {
-    public struct Output: Sendable {
+    @frozen public struct Output: Sendable {
         public let localPart: Input
         public let domain: Input
 

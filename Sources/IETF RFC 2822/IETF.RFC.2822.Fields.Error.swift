@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Fields {
 
-    public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
         case empty
         case missingRequiredField(_ fieldName: String)
         case invalidFieldFormat(_ fieldName: String, _ value: String)

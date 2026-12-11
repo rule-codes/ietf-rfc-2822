@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Timestamp {
 
-    public enum Month: Int, Sendable, Hashable, CaseIterable {
+    @frozen public enum Month: Int, Sendable, Hashable, CaseIterable {
         case january = 1
         case february
         case march

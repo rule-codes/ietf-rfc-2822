@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822`.Message {
 
-    public struct ResentBlock: Hashable, Sendable {
+    @frozen public struct ResentBlock: Hashable, Sendable {
         public let timestamp: IETF.RFC.`2822`.Timestamp
         public let from: [IETF.RFC.`2822`.Mailbox]
         public let sender: IETF.RFC.`2822`.Mailbox?

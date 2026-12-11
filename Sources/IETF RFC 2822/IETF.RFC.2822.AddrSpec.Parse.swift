@@ -2,7 +2,7 @@ public import Parser
 
 extension IETF.RFC.`2822`.AddrSpec {
 
-    public struct Parse<Input: Collection.Slice.`Protocol`>: Sendable
+    @frozen public struct Parse<Input: Collection.Slice.`Protocol`>: Sendable
     where Input: Sendable, Input.Element == UInt8 {
         @inlinable
         public init() {}

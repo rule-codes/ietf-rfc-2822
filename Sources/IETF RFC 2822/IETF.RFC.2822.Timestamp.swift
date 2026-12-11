@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    public struct Timestamp: Sendable {
+    @frozen public struct Timestamp: Sendable {
 
         public let dayOfWeek: DayOfWeek?
         public let day: Int
@@ -36,11 +36,6 @@ extension IETF.RFC.`2822` {
             self.zone = zone
         }
 
-        /// Creates a date-time from its fields.
-        ///
-        /// The year, day, hour, minute and second are the values of the
-        /// date-time's fields, so each is any integer type. A value that is out
-        /// of range, or that `Int` cannot hold, throws.
         public init(
             dayOfWeek: DayOfWeek? = nil,
             day: some BinaryInteger,
@@ -94,7 +89,6 @@ extension IETF.RFC.`2822` {
 
 extension IETF.RFC.`2822`.Timestamp {
 
-    /// Creates a date-time from its fields, with the second zero.
     public init(
         dayOfWeek: DayOfWeek? = nil,
         day: some BinaryInteger,

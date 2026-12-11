@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    public struct AddrSpec: Sendable {
+    @frozen public struct AddrSpec: Sendable {
         public let localPart: String
         public let domain: Domain
 

@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822`.Message.Received {
 
-    public struct NameValuePair: Hashable, Sendable {
+    @frozen public struct NameValuePair: Hashable, Sendable {
         public let name: String
         public let value: String
 

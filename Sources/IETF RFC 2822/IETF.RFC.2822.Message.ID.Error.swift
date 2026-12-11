@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Message.ID {
 
-    public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
         case empty
         case missingAngleBrackets(_ value: String)
         case missingAtSign(_ value: String)

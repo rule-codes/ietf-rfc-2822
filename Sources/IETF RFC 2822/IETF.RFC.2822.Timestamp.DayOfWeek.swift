@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Timestamp {
 
-    public enum DayOfWeek: Int, Sendable, Hashable, CaseIterable {
+    @frozen public enum DayOfWeek: Int, Sendable, Hashable, CaseIterable {
         case monday, tuesday, wednesday, thursday, friday, saturday, sunday
     }
 }

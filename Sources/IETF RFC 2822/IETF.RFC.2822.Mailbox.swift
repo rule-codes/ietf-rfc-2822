@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    public struct Mailbox: Hashable, Sendable {
+    @frozen public struct Mailbox: Hashable, Sendable {
         public let displayName: String?
         public let emailAddress: AddrSpec
 
