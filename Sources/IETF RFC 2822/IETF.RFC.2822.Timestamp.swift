@@ -205,29 +205,66 @@ extension IETF.RFC.`2822`.Timestamp: Hashable {
 
 extension IETF.RFC.`2822`.Timestamp {
 
+    static let textCapacity = 31
+
     private static func text(for timestamp: Self) -> String {
-        func pad(_ value: Int, _ width: Int) -> String {
-            let digits = String(abs(value))
-            guard digits.count < width else { return digits }
-            return String(repeating: "0", count: width - digits.count) + digits
+        var out = ""
+        out.reserveCapacity(textCapacity)
+        timestamp.append(to: &out)
+        return out
+    }
+
+    func append(to text: inout String) {
+        Self.write(self) { text.unicodeScalars.append(Unicode.Scalar($0)) }
+    }
+
+    private static func write(_ timestamp: Self, _ emit: (UInt8) -> Void) {
+        func emitDigits(_ value: Int, _ width: Int) {
+            let magnitude = value.magnitude
+            var divisor: UInt = 1
+            var count = 1
+            while magnitude / divisor >= 10 {
+                divisor *= 10
+                count += 1
+            }
+            if count < width {
+                for _ in count..<width { emit(UInt8(ascii: "0")) }
+            }
+            while divisor > 0 {
+                emit(UInt8(ascii: "0") + UInt8(magnitude / divisor % 10))
+                divisor /= 10
+            }
+        }
+        func emitText(_ text: String) {
+            for byte in text.utf8 { emit(byte) }
         }
 
-        var out = ""
         if let dayOfWeek = timestamp.dayOfWeek {
-            out += "\(dayOfWeek.abbreviation), "
+            emitText(dayOfWeek.abbreviation)
+            emit(UInt8(ascii: ","))
+            emit(UInt8(ascii: " "))
         }
-        out += "\(pad(timestamp.day, 2)) \(timestamp.month.abbreviation) \(pad(timestamp.year, 4)) "
-        out += "\(pad(timestamp.hour, 2)):\(pad(timestamp.minute, 2)):\(pad(timestamp.second, 2)) "
+        emitDigits(timestamp.day, 2)
+        emit(UInt8(ascii: " "))
+        emitText(timestamp.month.abbreviation)
+        emit(UInt8(ascii: " "))
+        emitDigits(timestamp.year, 4)
+        emit(UInt8(ascii: " "))
+        emitDigits(timestamp.hour, 2)
+        emit(UInt8(ascii: ":"))
+        emitDigits(timestamp.minute, 2)
+        emit(UInt8(ascii: ":"))
+        emitDigits(timestamp.second, 2)
+        emit(UInt8(ascii: " "))
         switch timestamp.zone {
         case .unknown:
-            out += "-0000"
+            emitText("-0000")
 
         case .offset(let minutes):
-            let sign = minutes < 0 ? "-" : "+"
-            let absMinutes = abs(minutes)
-            out += "\(sign)\(pad(absMinutes / 60, 2))\(pad(absMinutes % 60, 2))"
+            emit(minutes < 0 ? UInt8(ascii: "-") : UInt8(ascii: "+"))
+            emitDigits(abs(minutes) / 60, 2)
+            emitDigits(abs(minutes) % 60, 2)
         }
-        return out
     }
 }
 
@@ -237,14 +274,16 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Serializable, Binary.Serializable {
         _ timestamp: IETF.RFC.`2822`.Timestamp,
         into buffer: inout Buffer
     ) where Buffer.Element == ASCII.Code {
-        for byte in text(for: timestamp).utf8 { buffer.append(ASCII.Code(byte)) }
+        buffer.reserveCapacity(buffer.count + textCapacity)
+        write(timestamp) { buffer.append(ASCII.Code($0)) }
     }
 
     public static func serialize<Buffer: RangeReplaceableCollection>(
         _ timestamp: IETF.RFC.`2822`.Timestamp,
         into buffer: inout Buffer
     ) where Buffer.Element == Byte {
-        for byte in text(for: timestamp).utf8 { buffer.append(Byte(byte)) }
+        buffer.reserveCapacity(buffer.count + textCapacity)
+        write(timestamp) { buffer.append(Byte($0)) }
     }
 }
 

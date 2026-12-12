@@ -26,12 +26,11 @@ extension IETF.RFC.`2822`.Message.ID {
     private static func codes(
         _ string: String,
         orThrow failure: () -> IETF.RFC.`2822`.Message.ID.Error
-    ) throws(Error) -> [ASCII.Code] {
-        do throws(ASCII.Code.Error) {
-            return try [Byte](utf8: string).map { byte throws(ASCII.Code.Error) in try ASCII.Code(byte) }
-        } catch {
+    ) throws(Error) -> LazyMapCollection<String.UTF8View, ASCII.Code> {
+        guard string.utf8.allSatisfy({ $0 < 0x80 }) else {
             throw failure()
         }
+        return string.utf8.lazy.map { ASCII.Code($0) }
     }
 
     private static func isAtext(_ code: ASCII.Code) -> Bool {
@@ -56,7 +55,7 @@ extension IETF.RFC.`2822`.Message.ID {
             || code == 0x7E
     }
 
-    private static func isDotAtom(_ codes: [ASCII.Code]) -> Bool {
+    private static func isDotAtom<Codes: BidirectionalCollection<ASCII.Code>>(_ codes: Codes) -> Bool {
         guard let first = codes.first, let last = codes.last else { return false }
         guard first != ASCII.Code.period && last != ASCII.Code.period else { return false }
         var previousCode: ASCII.Code = ASCII.Code(0)
@@ -69,7 +68,7 @@ extension IETF.RFC.`2822`.Message.ID {
         return true
     }
 
-    static func validate(idLeft codes: [ASCII.Code]) throws(Error) {
+    static func validate<Codes: BidirectionalCollection<ASCII.Code>>(idLeft codes: Codes) throws(Error) {
         guard let first = codes.first, let last = codes.last else {
             throw Error.invalidIdLeft("")
         }
@@ -98,7 +97,7 @@ extension IETF.RFC.`2822`.Message.ID {
         }
     }
 
-    static func validate(idRight codes: [ASCII.Code]) throws(Error) {
+    static func validate<Codes: BidirectionalCollection<ASCII.Code>>(idRight codes: Codes) throws(Error) {
         guard let first = codes.first, let last = codes.last else {
             throw Error.invalidIdRight("")
         }

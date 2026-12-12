@@ -25,6 +25,7 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Serializable, Binary.Serializa
         _ received: IETF.RFC.`2822`.Message.Received,
         into buffer: inout Buffer
     ) where Buffer.Element == ASCII.Code {
+        buffer.reserveCapacity(buffer.count + 2 + IETF.RFC.`2822`.Timestamp.textCapacity)
         for (index, token) in received.tokens.enumerated() {
             if index > 0 { buffer.append(ASCII.Code.space) }
             NameValuePair.serialize(token, into: &buffer)
@@ -38,6 +39,7 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Serializable, Binary.Serializa
         _ received: IETF.RFC.`2822`.Message.Received,
         into buffer: inout Buffer
     ) where Buffer.Element == Byte {
+        buffer.reserveCapacity(buffer.count + 2 + IETF.RFC.`2822`.Timestamp.textCapacity)
         for (index, token) in received.tokens.enumerated() {
             if index > 0 { buffer.append(ASCII.Code.space.byte) }
             NameValuePair.serialize(token, into: &buffer)
@@ -144,8 +146,15 @@ extension IETF.RFC.`2822`.Message.Received: Swift::RawRepresentable {
 extension IETF.RFC.`2822`.Message.Received: CustomStringConvertible {
 
     public var description: String {
-        let pairs = tokens.map({ $0.description }).joined(separator: " ")
-        return "\(pairs); \(timestamp)"
+        var result = ""
+        result.reserveCapacity(2 + IETF.RFC.`2822`.Timestamp.textCapacity)
+        for (index, token) in tokens.enumerated() {
+            if index > 0 { result += " " }
+            result += token.description
+        }
+        result += "; "
+        timestamp.append(to: &result)
+        return result
     }
 }
 
