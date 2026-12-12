@@ -216,7 +216,7 @@ extension IETF.RFC.`2822`.Message.ID: Swift::RawRepresentable {
 
     public init?(rawValue: String) {
         do throws(IETF.RFC.`2822`.Message.ID.Error) {
-            try self.init(ascii: rawValue.utf8.map { Byte($0) })
+            try self.init(ascii: rawValue.utf8.lazy.map { Byte($0) })
         } catch {
             return nil
         }

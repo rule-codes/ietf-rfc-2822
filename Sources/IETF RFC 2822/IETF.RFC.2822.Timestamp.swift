@@ -463,7 +463,7 @@ extension IETF.RFC.`2822`.Timestamp: Swift::RawRepresentable {
 
     public init?(rawValue: String) {
         do throws(IETF.RFC.`2822`.Timestamp.Error) {
-            try self.init(ascii: rawValue.utf8.map { Byte($0) })
+            try self.init(ascii: rawValue.utf8.lazy.map { Byte($0) })
         } catch {
             return nil
         }

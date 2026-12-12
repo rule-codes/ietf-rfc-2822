@@ -116,7 +116,7 @@ extension IETF.RFC.`2822`.Message: Swift::RawRepresentable {
 
     public init?(rawValue: String) {
         do throws(IETF.RFC.`2822`.Message.Error) {
-            try self.init(binary: rawValue.utf8.map { Byte($0) })
+            try self.init(binary: rawValue.utf8.lazy.map { Byte($0) })
         } catch {
             return nil
         }

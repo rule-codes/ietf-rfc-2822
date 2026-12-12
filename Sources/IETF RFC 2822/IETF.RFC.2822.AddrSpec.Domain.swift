@@ -12,13 +12,10 @@ extension IETF.RFC.`2822`.AddrSpec {
             guard !value.isEmpty else {
                 throw IETF.RFC.`2822`.AddrSpec.Error.invalidDomain("")
             }
-            let codes: [ASCII.Code]
-            do throws(ASCII.Code.Error) {
-                codes = try [Byte](utf8: value).map { byte throws(ASCII.Code.Error) in try ASCII.Code(byte) }
-            } catch {
+            guard value.utf8.allSatisfy({ $0 < 0x80 }) else {
                 throw IETF.RFC.`2822`.AddrSpec.Error.invalidDomain(value)
             }
-            try Self.validate(codes)
+            try Self.validate(value.utf8.lazy.map { ASCII.Code($0) })
             self.value = value
         }
     }
