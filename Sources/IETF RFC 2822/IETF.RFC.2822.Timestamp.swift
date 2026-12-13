@@ -358,10 +358,10 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
             return String(ascii: codeArray[idx..<(idx + count)]).lowercased()
         }
 
-        func parseDigits(max: Int) -> (value: Int, count: Int)? {
+        func parseDigits(maximum: Int) -> (value: Int, count: Int)? {
             var value = 0
             var count = 0
-            while idx < end, count < max, let digit = ASCII.Decimal.value(codeArray[idx]) {
+            while idx < end, count < maximum, let digit = ASCII.Decimal.value(codeArray[idx]) {
                 value = value * 10 + Int(digit)
                 idx += 1
                 count += 1
@@ -375,7 +375,7 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
                 let isNegative = codeArray[idx] == ASCII.Code.hyphen
                 let saved = idx
                 idx += 1
-                guard let (value, count) = parseDigits(max: 4), count == 4, value % 100 <= 59 else {
+                guard let (value, count) = parseDigits(maximum: 4), count == 4, value % 100 <= 59 else {
                     idx = saved
                     return nil
                 }
@@ -418,7 +418,7 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
         }
 
         skipCFWS()
-        guard let (dayValue, _) = parseDigits(max: 2) else { throw Error.invalidFormat(original) }
+        guard let (dayValue, _) = parseDigits(maximum: 2) else { throw Error.invalidFormat(original) }
         guard dayValue >= 1 && dayValue <= 31 else {
             throw Error.invalidComponent("day", "\(dayValue)")
         }
@@ -431,7 +431,7 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
         idx += 3
 
         skipCFWS()
-        guard let (yearValue, yearDigits) = parseDigits(max: 9) else {
+        guard let (yearValue, yearDigits) = parseDigits(maximum: 9) else {
             throw Error.invalidFormat(original)
         }
         var year = yearValue
@@ -443,7 +443,7 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
         }
 
         skipCFWS()
-        guard let (hourValue, _) = parseDigits(max: 2) else { throw Error.invalidFormat(original) }
+        guard let (hourValue, _) = parseDigits(maximum: 2) else { throw Error.invalidFormat(original) }
         guard hourValue >= 0 && hourValue <= 23 else {
             throw Error.invalidComponent("hour", "\(hourValue)")
         }
@@ -454,7 +454,7 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
         }
         idx += 1
         skipCFWS()
-        guard let (minuteValue, _) = parseDigits(max: 2) else {
+        guard let (minuteValue, _) = parseDigits(maximum: 2) else {
             throw Error.invalidFormat(original)
         }
         guard minuteValue >= 0 && minuteValue <= 59 else {
@@ -466,7 +466,7 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
         if idx < end && codeArray[idx] == ASCII.Code.colon {
             idx += 1
             skipCFWS()
-            guard let (parsedSecond, _) = parseDigits(max: 2) else {
+            guard let (parsedSecond, _) = parseDigits(maximum: 2) else {
                 throw Error.invalidFormat(original)
             }
 
