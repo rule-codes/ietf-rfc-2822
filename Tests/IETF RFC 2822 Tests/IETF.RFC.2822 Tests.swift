@@ -1286,8 +1286,8 @@ extension `IETF.RFC.2822 Tests` {
             #expect(ascii.map(\.byte) == wire)
         }
 
-        @Test func `NameValuePair verbs agree`() {
-            let value = IETF.RFC.`2822`.Message.Received.NameValuePair(name: "from", value: "mail.example.com")
+        @Test func `NameValuePair verbs agree`() throws {
+            let value = try IETF.RFC.`2822`.Message.Received.NameValuePair(name: "from", value: "mail.example.com")
             var ascii: [ASCII.Code] = []
             IETF.RFC.`2822`.Message.Received.NameValuePair.serialize(value, into: &ascii)
             var wire: [Byte] = []
@@ -1322,10 +1322,19 @@ extension `IETF.RFC.2822 Tests` {
             #expect(ascii.map(\.byte) == wire)
         }
 
+        @Test func `NameValuePair rejects octets of 0x80 or more`() {
+            #expect(throws: IETF.RFC.`2822`.Message.Received.NameValuePair.Error.invalidName("fr\u{E9}")) {
+                try IETF.RFC.`2822`.Message.Received.NameValuePair(name: "fr\u{E9}", value: "a")
+            }
+            #expect(throws: IETF.RFC.`2822`.Message.Received.NameValuePair.Error.invalidValue("\u{FF}")) {
+                try IETF.RFC.`2822`.Message.Received.NameValuePair(name: "from", value: "\u{FF}")
+            }
+        }
+
         @Test func `Message.Received verbs agree`() throws {
             let value = IETF.RFC.`2822`.Message.Received(
                 tokens: [
-                    IETF.RFC.`2822`.Message.Received.NameValuePair(name: "from", value: "mx.example.org")
+                    try IETF.RFC.`2822`.Message.Received.NameValuePair(name: "from", value: "mx.example.org")
                 ],
                 timestamp: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890)
             )

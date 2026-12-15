@@ -13,7 +13,9 @@ extension IETF.RFC.`2822`.Message.Received {
             self.value = value
         }
 
-        public init(name: String, value: String) {
+        public init(name: String, value: String) throws(Error) {
+            guard name.utf8.allSatisfy({ $0 < 0x80 }) else { throw Error.invalidName(name) }
+            guard value.utf8.allSatisfy({ $0 < 0x80 }) else { throw Error.invalidValue(value) }
             self.init(__unchecked: (), name: name, value: value)
         }
     }

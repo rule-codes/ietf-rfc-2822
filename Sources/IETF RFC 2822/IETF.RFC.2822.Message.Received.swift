@@ -52,6 +52,14 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Serializable, Binary.Serializa
 
 extension IETF.RFC.`2822`.Message.Received: ASCII.Parseable {
 
+    private static func pair(name: String, value: String) throws(Error) -> NameValuePair {
+        do throws(NameValuePair.Error) {
+            return try NameValuePair(name: name, value: value)
+        } catch {
+            throw Error.invalidNameValuePair(error)
+        }
+    }
+
     public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
     where Bytes.Element == Byte {
         guard !bytes.isEmpty else { throw Error.empty }
@@ -103,7 +111,7 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Parseable {
                     let tokenString = String(ascii: currentToken)
                     if let name = currentName {
                         tokens.append(
-                            NameValuePair(name: name, value: tokenString)
+                            try Self.pair(name: name, value: tokenString)
                         )
                         currentName = nil
                     } else {
@@ -119,10 +127,10 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Parseable {
         if !currentToken.isEmpty {
             let tokenString = String(ascii: currentToken)
             if let name = currentName {
-                tokens.append(NameValuePair(name: name, value: tokenString))
+                tokens.append(try Self.pair(name: name, value: tokenString))
             } else if !tokenString.isEmpty {
 
-                tokens.append(NameValuePair(name: tokenString, value: ""))
+                tokens.append(try Self.pair(name: tokenString, value: ""))
             }
         }
 

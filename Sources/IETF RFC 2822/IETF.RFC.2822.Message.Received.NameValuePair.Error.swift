@@ -4,6 +4,7 @@ extension IETF.RFC.`2822`.Message.Received.NameValuePair {
         case empty
         case missingValue(_ name: String)
         case invalidName(_ value: String)
+        case invalidValue(_ value: String)
     }
 }
 
@@ -18,6 +19,9 @@ extension IETF.RFC.`2822`.Message.Received.NameValuePair.Error {
 
         case .invalidName(let value):
             return "Invalid name in name-value pair: '\(value)'"
+
+        case .invalidValue(let value):
+            return "Invalid value in name-value pair: '\(value)'"
         }
     }
 }
