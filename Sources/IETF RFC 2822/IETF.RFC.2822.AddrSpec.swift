@@ -29,10 +29,10 @@ extension IETF.RFC.`2822` {
 
 extension IETF.RFC.`2822`.AddrSpec {
 
-    fileprivate static func preconditionInjectionSafe(localPart: String, domain: String) {
+    fileprivate static func preconditionInjectionSafe(localPart: String, domain: Domain) {
         precondition(
             !localPart.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A })
-                && !domain.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A }),
+                && !domain.value.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A }),
             "RFC_2822.AddrSpec: localPart/domain contains CR/LF at serialize time — "
                 + "construction-time validation was bypassed"
         )
@@ -57,7 +57,7 @@ extension IETF.RFC.`2822`.AddrSpec: ASCII.Serializable, Binary.Serializable {
         _ addrSpec: IETF.RFC.`2822`.AddrSpec,
         into buffer: inout Buffer
     ) where Buffer.Element == ASCII.Code {
-        preconditionInjectionSafe(localPart: addrSpec.localPart, domain: addrSpec.domain.value)
+        preconditionInjectionSafe(localPart: addrSpec.localPart, domain: addrSpec.domain)
         buffer.reserveCapacity(
             buffer.count + addrSpec.localPart.utf8.count + 1 + addrSpec.domain.value.utf8.count
         )
@@ -70,7 +70,7 @@ extension IETF.RFC.`2822`.AddrSpec: ASCII.Serializable, Binary.Serializable {
         _ addrSpec: IETF.RFC.`2822`.AddrSpec,
         into buffer: inout Buffer
     ) where Buffer.Element == Byte {
-        preconditionInjectionSafe(localPart: addrSpec.localPart, domain: addrSpec.domain.value)
+        preconditionInjectionSafe(localPart: addrSpec.localPart, domain: addrSpec.domain)
         buffer.reserveCapacity(
             buffer.count + addrSpec.localPart.utf8.count + 1 + addrSpec.domain.value.utf8.count
         )
@@ -241,7 +241,7 @@ extension IETF.RFC.`2822`.AddrSpec: Swift::RawRepresentable {
 extension IETF.RFC.`2822`.AddrSpec: CustomStringConvertible {
 
     public var description: String {
-        Self.preconditionInjectionSafe(localPart: localPart, domain: domain.value)
+        Self.preconditionInjectionSafe(localPart: localPart, domain: domain)
         return "\(localPart)@\(domain.value)"
     }
 }
