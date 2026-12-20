@@ -6,7 +6,7 @@
     extension Allocations {
         @Test
         func `Message.Body keeps its text as one byte array`() {
-            Self.record("IETF.RFC.`2822`.Message.Body.init(_:)", expected: 1) {
+            Self.record("IETF.RFC.`2822`.Message.Body.init(_: String)", expected: 1) {
                 Benchmark.consume(IETF.RFC.`2822`.Message.Body("a"))
             }
         }

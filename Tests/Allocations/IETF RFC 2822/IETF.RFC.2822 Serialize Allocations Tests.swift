@@ -7,7 +7,7 @@
     extension Allocations {
         @Test
         func `a timestamp serializes into an empty buffer with one growth`() {
-            Self.record("IETF.RFC.`2822`.Timestamp.serialize(_:into:)", expected: 1) {
+            Self.record("IETF.RFC.`2822`.Timestamp.serialize(_: IETF.RFC.`2822`.Timestamp, into: inout Buffer)", expected: 1) {
                 var buffer: [Byte] = []
                 IETF.RFC.`2822`.Timestamp.serialize(IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0), into: &buffer)
                 Benchmark.consume(buffer)
