@@ -7,26 +7,34 @@
     import Testing
 
     private enum Values {
+        static func made<Value, Failure: Swift.Error>(_ make: () throws(Failure) -> Value) -> Value {
+            do throws(Failure) {
+                return try make()
+            } catch {
+                preconditionFailure("the fixture is not valid: \(error)")
+            }
+        }
+
         static let encoder = JSONEncoder()
         static let decoder = JSONDecoder()
-        static let kindData = try! JSONEncoder().encode(address.kind)
-        static let bodyData = try! JSONEncoder().encode(body)
+        static let kindData = made { try JSONEncoder().encode(address.kind) }
+        static let bodyData = made { try JSONEncoder().encode(body) }
         static func warm() {
             _ = (encoder, decoder, kindData, bodyData)
             _ = (domain, addrSpec, mailbox, address, timestamp, messageID, pair, received)
             _ = (resent, fields, message, body, path, slice)
         }
         static let slice = Collection.Slice.Bounded<UInt8>([97])
-        static let domain = try! IETF.RFC.`2822`.AddrSpec.Domain("example.com")
+        static let domain = made { try IETF.RFC.`2822`.AddrSpec.Domain("example.com") }
         static let addrSpec = IETF.RFC.`2822`.AddrSpec(rawValue: "a@example.com")!
         static let mailbox = IETF.RFC.`2822`.Mailbox(rawValue: "a@example.com")!
-        static let address = try! IETF.RFC.`2822`.Address(.mailbox(mailbox))
+        static let address = made { try IETF.RFC.`2822`.Address(.mailbox(mailbox)) }
         static let timestamp = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0)
-        static let messageID = try! IETF.RFC.`2822`.Message.ID(idLeft: "a", idRight: "example.com")
-        static let pair = try! IETF.RFC.`2822`.Message.Received.NameValuePair(name: "by", value: "example.com")
+        static let messageID = made { try IETF.RFC.`2822`.Message.ID(idLeft: "a", idRight: "example.com") }
+        static let pair = made { try IETF.RFC.`2822`.Message.Received.NameValuePair(name: "by", value: "example.com") }
         static let received = IETF.RFC.`2822`.Message.Received(tokens: [pair], timestamp: timestamp)
         static let resent = IETF.RFC.`2822`.Message.ResentBlock(timestamp: timestamp, from: [mailbox])
-        static let fields = try! IETF.RFC.`2822`.Fields(originationDate: timestamp, from: [mailbox])
+        static let fields = made { try IETF.RFC.`2822`.Fields(originationDate: timestamp, from: [mailbox]) }
         static let message = IETF.RFC.`2822`.Message(fields: fields, body: "a")
         static let body = IETF.RFC.`2822`.Message.Body("a")
         static let path = IETF.RFC.`2822`.Message.Path(addrSpec: addrSpec)
