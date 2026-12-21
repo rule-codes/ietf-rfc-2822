@@ -7,30 +7,29 @@
     import Testing
 
     private enum Values {
-        nonisolated(unsafe) static let encoder = JSONEncoder()
-        nonisolated(unsafe) static let decoder = JSONDecoder()
-        nonisolated(unsafe) static let kindData = try! JSONEncoder().encode(address.kind)
-        nonisolated(unsafe) static let bodyData = try! JSONEncoder().encode(body)
+        static let encoder = JSONEncoder()
+        static let decoder = JSONDecoder()
+        static let kindData = try! JSONEncoder().encode(address.kind)
+        static let bodyData = try! JSONEncoder().encode(body)
         static func warm() {
             _ = (encoder, decoder, kindData, bodyData)
             _ = (domain, addrSpec, mailbox, address, timestamp, messageID, pair, received)
             _ = (resent, fields, message, body, path, slice)
         }
-        nonisolated(unsafe) static let slice = Collection.Slice.Bounded<UInt8>([97])
-        // WHY: built once and never mutated, so the counted calls only read them.
-        nonisolated(unsafe) static let domain = try! IETF.RFC.`2822`.AddrSpec.Domain("example.com")
-        nonisolated(unsafe) static let addrSpec = IETF.RFC.`2822`.AddrSpec(rawValue: "a@example.com")!
-        nonisolated(unsafe) static let mailbox = IETF.RFC.`2822`.Mailbox(rawValue: "a@example.com")!
-        nonisolated(unsafe) static let address = try! IETF.RFC.`2822`.Address(.mailbox(mailbox))
-        nonisolated(unsafe) static let timestamp = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0)
-        nonisolated(unsafe) static let messageID = try! IETF.RFC.`2822`.Message.ID(idLeft: "a", idRight: "example.com")
-        nonisolated(unsafe) static let pair = try! IETF.RFC.`2822`.Message.Received.NameValuePair(name: "by", value: "example.com")
-        nonisolated(unsafe) static let received = IETF.RFC.`2822`.Message.Received(tokens: [pair], timestamp: timestamp)
-        nonisolated(unsafe) static let resent = IETF.RFC.`2822`.Message.ResentBlock(timestamp: timestamp, from: [mailbox])
-        nonisolated(unsafe) static let fields = try! IETF.RFC.`2822`.Fields(originationDate: timestamp, from: [mailbox])
-        nonisolated(unsafe) static let message = IETF.RFC.`2822`.Message(fields: fields, body: "a")
-        nonisolated(unsafe) static let body = IETF.RFC.`2822`.Message.Body("a")
-        nonisolated(unsafe) static let path = IETF.RFC.`2822`.Message.Path(addrSpec: addrSpec)
+        static let slice = Collection.Slice.Bounded<UInt8>([97])
+        static let domain = try! IETF.RFC.`2822`.AddrSpec.Domain("example.com")
+        static let addrSpec = IETF.RFC.`2822`.AddrSpec(rawValue: "a@example.com")!
+        static let mailbox = IETF.RFC.`2822`.Mailbox(rawValue: "a@example.com")!
+        static let address = try! IETF.RFC.`2822`.Address(.mailbox(mailbox))
+        static let timestamp = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0)
+        static let messageID = try! IETF.RFC.`2822`.Message.ID(idLeft: "a", idRight: "example.com")
+        static let pair = try! IETF.RFC.`2822`.Message.Received.NameValuePair(name: "by", value: "example.com")
+        static let received = IETF.RFC.`2822`.Message.Received(tokens: [pair], timestamp: timestamp)
+        static let resent = IETF.RFC.`2822`.Message.ResentBlock(timestamp: timestamp, from: [mailbox])
+        static let fields = try! IETF.RFC.`2822`.Fields(originationDate: timestamp, from: [mailbox])
+        static let message = IETF.RFC.`2822`.Message(fields: fields, body: "a")
+        static let body = IETF.RFC.`2822`.Message.Body("a")
+        static let path = IETF.RFC.`2822`.Message.Path(addrSpec: addrSpec)
     }
 
     extension Allocations {
