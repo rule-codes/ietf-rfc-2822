@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Message.Received.NameValuePair {
 
-    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Equatable, CustomStringConvertible {
         case empty
         case missingValue(_ name: String)
         case invalidName(_ value: String)
@@ -25,3 +25,5 @@ extension IETF.RFC.`2822`.Message.Received.NameValuePair.Error {
         }
     }
 }
+
+extension IETF.RFC.`2822`.Message.Received.NameValuePair.Error: Swift.Hashable {}

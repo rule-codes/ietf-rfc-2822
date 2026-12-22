@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Timestamp {
 
-    @frozen public enum Zone: Sendable, Hashable {
+    @frozen public enum Zone: Hashable {
         case offset(minutes: Int)
         case unknown
     }

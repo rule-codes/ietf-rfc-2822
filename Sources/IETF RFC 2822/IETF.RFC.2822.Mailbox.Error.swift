@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Mailbox {
 
-    @frozen public enum Error: Swift::Error, Sendable, Equatable {
+    @frozen public enum Error: Swift::Error, Equatable {
 
         case empty
 
@@ -34,3 +34,5 @@ extension IETF.RFC.`2822`.Mailbox.Error: CustomStringConvertible {
         }
     }
 }
+
+extension IETF.RFC.`2822`.Mailbox.Error: Swift.Hashable {}

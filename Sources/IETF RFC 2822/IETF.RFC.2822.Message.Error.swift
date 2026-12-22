@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Message {
 
-    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Equatable, CustomStringConvertible {
         case empty
         case invalidFields(IETF.RFC.`2822`.Fields.Error)
     }
@@ -17,3 +17,5 @@ extension IETF.RFC.`2822`.Message.Error {
         }
     }
 }
+
+extension IETF.RFC.`2822`.Message.Error: Swift.Hashable {}

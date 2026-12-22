@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Message.ID {
 
-    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Equatable, CustomStringConvertible {
         case empty
         case missingAngleBrackets(_ value: String)
         case missingAtSign(_ value: String)
@@ -29,3 +29,5 @@ extension IETF.RFC.`2822`.Message.ID.Error {
         }
     }
 }
+
+extension IETF.RFC.`2822`.Message.ID.Error: Swift.Hashable {}

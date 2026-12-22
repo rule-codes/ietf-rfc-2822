@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822`.Message {
 
-    @frozen public struct Path: Hashable, Sendable {
+    @frozen public struct Path: Hashable {
         public let addrSpec: IETF.RFC.`2822`.AddrSpec?
 
         init(__unchecked: Void, addrSpec: IETF.RFC.`2822`.AddrSpec?) {

@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Message.Received {
 
-    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Equatable, CustomStringConvertible {
         case empty
         case missingSemicolon(_ value: String)
         case missingTimestamp(_ value: String)
@@ -29,3 +29,5 @@ extension IETF.RFC.`2822`.Message.Received.Error {
         }
     }
 }
+
+extension IETF.RFC.`2822`.Message.Received.Error: Swift.Hashable {}

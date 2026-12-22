@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.AddrSpec {
 
-    @frozen public enum Error: Swift::Error, Sendable, Equatable {
+    @frozen public enum Error: Swift::Error, Equatable {
 
         case empty
 
@@ -30,3 +30,5 @@ extension IETF.RFC.`2822`.AddrSpec.Error: CustomStringConvertible {
         }
     }
 }
+
+extension IETF.RFC.`2822`.AddrSpec.Error: Swift.Hashable {}

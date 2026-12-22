@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    @frozen public struct Fields: Sendable {
+    @frozen public struct Fields {
 
         public let originationDate: IETF.RFC.`2822`.Timestamp
         public let from: [Mailbox]
@@ -780,3 +780,6 @@ extension IETF.RFC.`2822`.Fields: CustomStringConvertible {
 #if !hasFeature(Embedded)
     extension IETF.RFC.`2822`.Fields: Codable {}
 #endif
+
+extension IETF.RFC.`2822`.Fields: Swift.Equatable {}
+extension IETF.RFC.`2822`.Fields: Swift.Hashable {}

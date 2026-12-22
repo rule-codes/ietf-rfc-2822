@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    @frozen public struct Address: Sendable {
+    @frozen public struct Address {
         public let kind: Kind
 
         init(__unchecked: Void, kind: Kind) {
@@ -28,9 +28,7 @@ extension IETF.RFC.`2822`.Address {
 
     fileprivate static func preconditionGroupDisplayNameInjectionSafe(_ displayName: String) {
         precondition(
-            !displayName.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A }),
-            "RFC_2822.Address.Kind.group: display name contains CR/LF at serialize time — "
-                + "construction-time validation was bypassed"
+            !displayName.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A })
         )
     }
 }

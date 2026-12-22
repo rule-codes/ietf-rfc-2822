@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822`.Message {
 
-    @frozen public struct ID: Sendable {
+    @frozen public struct ID {
         public let idLeft: String
         public let idRight: String
 

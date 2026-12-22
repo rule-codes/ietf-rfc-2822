@@ -1,6 +1,6 @@
 extension IETF.RFC.`2822`.Message.ResentBlock {
 
-    @frozen public enum Error: Swift::Error, Sendable, Equatable, CustomStringConvertible {
+    @frozen public enum Error: Swift::Error, Equatable, CustomStringConvertible {
         case empty
         case missingResentDate(_ value: String)
         case missingResentFrom(_ value: String)
@@ -37,3 +37,5 @@ extension IETF.RFC.`2822`.Message.ResentBlock.Error {
         }
     }
 }
+
+extension IETF.RFC.`2822`.Message.ResentBlock.Error: Swift.Hashable {}

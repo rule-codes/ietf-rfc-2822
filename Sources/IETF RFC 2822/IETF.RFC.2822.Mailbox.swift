@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    @frozen public struct Mailbox: Hashable, Sendable {
+    @frozen public struct Mailbox: Hashable {
         public let displayName: String?
         public let emailAddress: AddrSpec
 
@@ -33,9 +33,7 @@ extension IETF.RFC.`2822`.Mailbox {
 
     fileprivate static func preconditionInjectionSafe(_ displayName: String) {
         precondition(
-            !displayName.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A }),
-            "RFC_2822.Mailbox: displayName contains CR/LF at serialize time — "
-                + "construction-time validation was bypassed"
+            !displayName.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A })
         )
     }
 }

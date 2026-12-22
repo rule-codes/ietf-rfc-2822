@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    @frozen public struct Timestamp: Sendable {
+    @frozen public struct Timestamp {
 
         public let dayOfWeek: DayOfWeek?
         public let day: Int
@@ -152,7 +152,7 @@ extension IETF.RFC.`2822`.Timestamp {
     static func dayOfWeek(fromDays days: Int) -> DayOfWeek {
         let sundayFirst = days >= -4 ? (days + 4) % 7 : (days + 5) % 7 + 6
         let mondayFirst = (sundayFirst + 6) % 7
-        return DayOfWeek(rawValue: mondayFirst) ?? .monday
+        return [DayOfWeek.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday][mondayFirst]
     }
 }
 
@@ -171,7 +171,7 @@ extension IETF.RFC.`2822`.Timestamp {
             __unchecked: (),
             dayOfWeek: Self.dayOfWeek(fromDays: days),
             day: d,
-            month: Month(rawValue: m) ?? .january,
+            month: [Month.january, .february, .march, .april, .may, .june, .july, .august, .september, .october, .november, .december][m - 1],
             year: y,
             hour: secondsOfDay / 3600,
             minute: (secondsOfDay % 3600) / 60,

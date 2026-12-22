@@ -3,7 +3,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    @frozen public struct Message: Sendable {
+    @frozen public struct Message {
         public let fields: Fields
         public let body: Body?
 

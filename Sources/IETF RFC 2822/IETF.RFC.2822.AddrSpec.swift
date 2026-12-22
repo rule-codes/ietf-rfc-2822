@@ -4,7 +4,7 @@ import INCITS_4_1986
 
 extension IETF.RFC.`2822` {
 
-    @frozen public struct AddrSpec: Sendable {
+    @frozen public struct AddrSpec {
         public let localPart: String
         public let domain: Domain
 
@@ -32,9 +32,7 @@ extension IETF.RFC.`2822`.AddrSpec {
     fileprivate static func preconditionInjectionSafe(localPart: String, domain: Domain) {
         precondition(
             !localPart.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A })
-                && !domain.value.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A }),
-            "RFC_2822.AddrSpec: localPart/domain contains CR/LF at serialize time — "
-                + "construction-time validation was bypassed"
+                && !domain.value.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A })
         )
     }
 }
