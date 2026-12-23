@@ -1,6 +1,6 @@
 import ASCII
 public import IETF_RFC
-import INCITS_4_1986
+import INCITS_4
 
 extension IETF.RFC {
     @frozen public enum `2822` {}

@@ -1,6 +1,6 @@
 public import ASCII
 public import Binary
-import INCITS_4_1986
+import INCITS_4
 
 extension IETF.RFC.`2822` {
 
