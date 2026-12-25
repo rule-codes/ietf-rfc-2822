@@ -39,6 +39,7 @@ let package = Package(
                 .product(name: "INCITS 4", package: "incits-4"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "ASCII", package: "ascii"),
+                .product(name: "ASCII Grammar", package: "ascii"),
             ]
         ),
         .testTarget(
