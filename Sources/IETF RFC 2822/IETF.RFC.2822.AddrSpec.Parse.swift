@@ -16,59 +16,34 @@ extension IETF.RFC.`2822`.AddrSpec.Parse: Parsing {
 
     @inlinable
     public func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard input.startIndex < input.endIndex else { throw .empty }
+        guard !input.isEmpty else { throw .empty }
 
-        var localEnd: Input.Index
-        if input[input.startIndex] == 0x22 {
-
-            var idx = input.index(after: input.startIndex)
-            var escaped = false
-            while idx < input.endIndex {
-                let byte = input[idx]
-                if escaped {
-                    escaped = false
-                } else if byte == 0x5C {
-                    escaped = true
-                } else if byte == 0x22 {
-                    input.formIndex(after: &idx)
-                    break
-                }
-                input.formIndex(after: &idx)
+        var rest = input
+        var probe = input
+        let localPart: Input
+        if probe.removeFirst(ifEqual: 0x22) {
+            var isEscaped = true
+            var isClosed = false
+            localPart = rest.removePrefix { octet in
+                guard !isClosed else { return false }
+                isClosed = octet == 0x22 && !isEscaped
+                isEscaped = octet == 0x5C && !isEscaped
+                return true
             }
-            localEnd = idx
         } else {
-
-            localEnd = input.startIndex
-            while localEnd < input.endIndex && input[localEnd] != 0x40 {
-                input.formIndex(after: &localEnd)
-            }
+            localPart = rest.removePrefix { $0 != 0x40 }
         }
 
-        guard localEnd > input.startIndex else { throw .emptyLocalPart }
+        guard !localPart.isEmpty else { throw .emptyLocalPart }
+        guard rest.removeFirst(ifEqual: 0x40) else { throw .missingAtSign }
 
-        guard localEnd < input.endIndex, input[localEnd] == 0x40 else {
-            throw .missingAtSign
+        let domain = rest.removePrefix { octet in
+            octet != 0x20 && octet != 0x09 && octet != 0x2C
+                && octet != 0x3E && octet != 0x0D && octet != 0x0A
         }
+        guard !domain.isEmpty else { throw .emptyDomain }
 
-        let localPart = input[input.startIndex..<localEnd]
-        let afterAt = input.index(after: localEnd)
-
-        var domainEnd = afterAt
-        while domainEnd < input.endIndex {
-            let byte = input[domainEnd]
-            if byte == 0x20 || byte == 0x09 || byte == 0x2C
-                || byte == 0x3E || byte == 0x0D || byte == 0x0A
-            {
-                break
-            }
-            input.formIndex(after: &domainEnd)
-        }
-
-        guard domainEnd > afterAt else { throw .emptyDomain }
-
-        let domain = input[afterAt..<domainEnd]
-        input = input[domainEnd...]
-
+        input = rest
         return Output(localPart: localPart, domain: domain)
     }
 }

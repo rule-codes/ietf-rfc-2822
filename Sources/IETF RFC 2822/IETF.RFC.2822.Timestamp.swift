@@ -16,27 +16,6 @@ extension IETF.RFC.`2822` {
         public let second: Int
         public let zone: Zone
 
-        init(
-            __unchecked: Void,
-            dayOfWeek: DayOfWeek?,
-            day: Int,
-            month: Month,
-            year: Int,
-            hour: Int,
-            minute: Int,
-            second: Int,
-            zone: Zone
-        ) {
-            self.dayOfWeek = dayOfWeek
-            self.day = day
-            self.month = month
-            self.year = year
-            self.hour = hour
-            self.minute = minute
-            self.second = second
-            self.zone = zone
-        }
-
         public init(
             dayOfWeek: DayOfWeek? = nil,
             day: some BinaryInteger,
@@ -56,26 +35,8 @@ extension IETF.RFC.`2822` {
             guard let second = Int(exactly: second) else {
                 throw Error.invalidComponent("second", "\(second)")
             }
-            guard
-                day >= 1 && day <= IETF.RFC.`2822`.Timestamp.daysInMonth(month: month.rawValue, year: year)
-            else { throw Error.invalidComponent("day", "\(day)") }
-            guard hour >= 0 && hour <= 23 else { throw Error.invalidComponent("hour", "\(hour)") }
-            guard minute >= 0 && minute <= 59 else {
-                throw Error.invalidComponent("minute", "\(minute)")
-            }
-
-            guard second >= 0 && second <= 60 else {
-                throw Error.invalidComponent("second", "\(second)")
-            }
-            if case .offset(let minutes) = zone {
-                guard minutes > -1440 && minutes < 1440 else {
-                    throw Error.invalidComponent("zone", "\(minutes)")
-                }
-            }
-
-            self.init(
-                __unchecked: (),
-                dayOfWeek: dayOfWeek,
+            try self.init(
+                validating: dayOfWeek,
                 day: day,
                 month: month,
                 year: year,
@@ -89,6 +50,39 @@ extension IETF.RFC.`2822` {
 }
 
 extension IETF.RFC.`2822`.Timestamp {
+
+    init(
+        validating dayOfWeek: DayOfWeek?,
+        day: Int,
+        month: Month,
+        year: Int,
+        hour: Int,
+        minute: Int,
+        second: Int,
+        zone: Zone
+    ) throws(Error) {
+        guard year >= 0 && year <= 999_999_999 else { throw Error.invalidComponent("year", "\(year)") }
+        guard day >= 1 && day <= Self.daysInMonth(month, year: year) else {
+            throw Error.invalidComponent("day", "\(day)")
+        }
+        guard hour >= 0 && hour <= 23 else { throw Error.invalidComponent("hour", "\(hour)") }
+        guard minute >= 0 && minute <= 59 else { throw Error.invalidComponent("minute", "\(minute)") }
+        guard second >= 0 && second <= 60 else { throw Error.invalidComponent("second", "\(second)") }
+        if case .offset(let minutes) = zone {
+            guard minutes >= -5999 && minutes <= 5999 else {
+                throw Error.invalidComponent("zone", "\(minutes)")
+            }
+        }
+
+        self.dayOfWeek = dayOfWeek
+        self.day = day
+        self.month = month
+        self.year = year
+        self.hour = hour
+        self.minute = minute
+        self.second = second
+        self.zone = zone
+    }
 
     public init(
         dayOfWeek: DayOfWeek? = nil,
@@ -118,78 +112,100 @@ extension IETF.RFC.`2822`.Timestamp {
         (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
     }
 
-    static func daysInMonth(month: Int, year: Int) -> Int {
+    static func daysInMonth(_ month: Month, year: Int) -> Int {
         switch month {
-        case 1, 3, 5, 7, 8, 10, 12: return 31
-        case 4, 6, 9, 11: return 30
-        case 2: return isLeapYear(year) ? 29 : 28
-        default: return 31
+        case .january, .march, .may, .july, .august, .october, .december: return 31
+        case .april, .june, .september, .november: return 30
+        case .february: return isLeapYear(year) ? 29 : 28
         }
     }
 
-    static func daysFromCivil(year: Int, month: Int, day: Int) -> Int {
-        let y = month <= 2 ? year - 1 : year
-        let era = (y >= 0 ? y : y - 399) / 400
-        let yoe = y - era * 400
-        let mp = (month + 9) % 12
-        let doy = (153 * mp + 2) / 5 + day - 1
-        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
-        return era * 146097 + doe - 719468
-    }
-
-    static func civilFromDays(_ days: Int) -> (year: Int, month: Int, day: Int) {
-        let z = days + 719468
-        let era = (z >= 0 ? z : z - 146096) / 146097
-        let doe = z - era * 146097
-        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-        let y = yoe + era * 400
-        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
-        let mp = (5 * doy + 2) / 153
-        let d = doy - (153 * mp + 2) / 5 + 1
-        let m = mp < 10 ? mp + 3 : mp - 9
-        return (y + (m <= 2 ? 1 : 0), m, d)
-    }
-
-    static func dayOfWeek(fromDays days: Int) -> DayOfWeek {
-        let sundayFirst = days >= -4 ? (days + 4) % 7 : (days + 5) % 7 + 6
-        let mondayFirst = (sundayFirst + 6) % 7
-        return [DayOfWeek.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday][mondayFirst]
+    static func daysBefore(_ month: Month) -> Int {
+        switch month {
+        case .january: return 0
+        case .february: return 31
+        case .march: return 59
+        case .april: return 90
+        case .may: return 120
+        case .june: return 151
+        case .july: return 181
+        case .august: return 212
+        case .september: return 243
+        case .october: return 273
+        case .november: return 304
+        case .december: return 334
+        }
     }
 }
 
 extension IETF.RFC.`2822`.Timestamp {
 
-    public init(secondsSinceEpoch: Double) {
-        let totalSeconds = Int(secondsSinceEpoch.rounded(.down))
-        var days = totalSeconds / 86400
-        var secondsOfDay = totalSeconds % 86400
-        if secondsOfDay < 0 {
-            secondsOfDay += 86400
-            days -= 1
+    private static func month(afterFebruary index: Int) -> Month {
+        switch index {
+        case 0: return .march
+        case 1: return .april
+        case 2: return .may
+        case 3: return .june
+        case 4: return .july
+        case 5: return .august
+        case 6: return .september
+        case 7: return .october
+        case 8: return .november
+        case 9: return .december
+        case 10: return .january
+        default: return .february
         }
-        let (y, m, d) = Self.civilFromDays(days)
-        self.init(
-            __unchecked: (),
-            dayOfWeek: Self.dayOfWeek(fromDays: days),
-            day: d,
-            month: [Month.january, .february, .march, .april, .may, .june, .july, .august, .september, .october, .november, .december][m - 1],
-            year: y,
+    }
+
+    private static func dayOfWeek(afterMonday index: Int) -> DayOfWeek {
+        switch index {
+        case 0: return .monday
+        case 1: return .tuesday
+        case 2: return .wednesday
+        case 3: return .thursday
+        case 4: return .friday
+        case 5: return .saturday
+        default: return .sunday
+        }
+    }
+
+    public init(secondsSinceEpoch: Double) throws(Error) {
+        guard let sinceEpoch = Int(exactly: secondsSinceEpoch.rounded(.down)),
+            sinceEpoch >= -62_167_219_200 && sinceEpoch < 31_556_889_832_780_800
+        else { throw Error.invalidComponent("secondsSinceEpoch", "\(secondsSinceEpoch)") }
+
+        let seconds = sinceEpoch + 62_167_219_200
+        let days = seconds / 86400
+        let secondsOfDay = seconds % 86400
+
+        let shifted = days + 146_037
+        let dayOfEra = shifted % 146_097
+        let yearOfEra = (dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146_096) / 365
+        let dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
+        let month = (5 * dayOfYear + 2) / 153
+
+        try self.init(
+            validating: Self.dayOfWeek(afterMonday: (days + 5) % 7),
+            day: dayOfYear - (153 * month + 2) / 5 + 1,
+            month: Self.month(afterFebruary: month),
+            year: shifted / 146_097 * 400 + yearOfEra - (month < 10 ? 400 : 399),
             hour: secondsOfDay / 3600,
-            minute: (secondsOfDay % 3600) / 60,
+            minute: secondsOfDay % 3600 / 60,
             second: secondsOfDay % 60,
             zone: .offset(minutes: 0)
         )
     }
 
     public var secondsSinceEpoch: Double {
-        let days = Self.daysFromCivil(year: year, month: month.rawValue, day: day)
-        let localSeconds = days * 86400 + hour * 3600 + minute * 60 + second
-        let offsetSeconds: Int
-        switch zone {
-        case .offset(let minutes): offsetSeconds = minutes * 60
-        case .unknown: offsetSeconds = 0
-        }
-        return Double(localSeconds - offsetSeconds)
+        let leapDays = (year &+ 3) / 4 &- (year &+ 99) / 100 &+ (year &+ 399) / 400
+        let leapDay = month.rawValue > 2 && Self.isLeapYear(year) ? 1 : 0
+        let days = year &* 365 &+ leapDays &+ Self.daysBefore(month) &+ leapDay &+ day &- 1
+        let offset =
+            switch zone {
+            case .offset(let minutes): minutes
+            case .unknown: 0
+            }
+        return Double(days &* 86400 &+ hour &* 3600 &+ (minute &- offset) &* 60 &+ second &- 62_167_219_200)
     }
 }
 
@@ -206,7 +222,7 @@ extension IETF.RFC.`2822`.Timestamp: Hashable {
 
 extension IETF.RFC.`2822`.Timestamp {
 
-    static let textCapacity = 31
+    static var textCapacity: Int { 31 }
 
     private static func text(for timestamp: Self) -> String {
         var out = ""
@@ -216,55 +232,55 @@ extension IETF.RFC.`2822`.Timestamp {
     }
 
     func append(to text: inout String) {
-        Self.write(self) { text.unicodeScalars.append(Unicode.Scalar($0)) }
+        Self.write(self) { text.unicodeScalars.append(Unicode.Scalar($0.underlying)) }
     }
 
-    private static func write(_ timestamp: Self, _ emit: (UInt8) -> Void) {
-        func emitDigits(_ value: Int, _ width: Int) {
-            let magnitude = value.magnitude
-            var divisor: UInt = 1
-            var count = 1
-            while magnitude / divisor >= 10 {
-                divisor *= 10
-                count += 1
+    private static func write(_ timestamp: Self, _ emit: (ASCII.Code) -> Void) {
+        func emitDigit(_ value: UInt) {
+            emit(ASCII.Code(48 + UInt8(value % 10)))
+        }
+        func emitPair(_ value: UInt) {
+            emitDigit(value / 10)
+            emitDigit(value)
+        }
+        func emitYear(_ value: UInt) {
+            if value >= 10000 {
+                emitYear(value / 10)
+            } else {
+                emitPair(value / 100)
+                emitDigit(value / 10)
             }
-            if count < width {
-                for _ in count..<width { emit(UInt8(ascii: "0")) }
-            }
-            while divisor > 0 {
-                emit(UInt8(ascii: "0") + UInt8(magnitude / divisor % 10))
-                divisor /= 10
-            }
+            emitDigit(value)
         }
         func emitText(_ text: String) {
-            for byte in text.utf8 { emit(byte) }
+            for code in IETF.RFC.`2822`.codes(text) { emit(code) }
         }
 
         if let dayOfWeek = timestamp.dayOfWeek {
             emitText(dayOfWeek.abbreviation)
-            emit(UInt8(ascii: ","))
-            emit(UInt8(ascii: " "))
+            emit(ASCII.Code.comma)
+            emit(ASCII.Code.space)
         }
-        emitDigits(timestamp.day, 2)
-        emit(UInt8(ascii: " "))
+        emitPair(timestamp.day.magnitude)
+        emit(ASCII.Code.space)
         emitText(timestamp.month.abbreviation)
-        emit(UInt8(ascii: " "))
-        emitDigits(timestamp.year, 4)
-        emit(UInt8(ascii: " "))
-        emitDigits(timestamp.hour, 2)
-        emit(UInt8(ascii: ":"))
-        emitDigits(timestamp.minute, 2)
-        emit(UInt8(ascii: ":"))
-        emitDigits(timestamp.second, 2)
-        emit(UInt8(ascii: " "))
+        emit(ASCII.Code.space)
+        emitYear(timestamp.year.magnitude)
+        emit(ASCII.Code.space)
+        emitPair(timestamp.hour.magnitude)
+        emit(ASCII.Code.colon)
+        emitPair(timestamp.minute.magnitude)
+        emit(ASCII.Code.colon)
+        emitPair(timestamp.second.magnitude)
+        emit(ASCII.Code.space)
         switch timestamp.zone {
         case .unknown:
             emitText("-0000")
 
         case .offset(let minutes):
-            emit(minutes < 0 ? UInt8(ascii: "-") : UInt8(ascii: "+"))
-            emitDigits(abs(minutes) / 60, 2)
-            emitDigits(abs(minutes) % 60, 2)
+            emit(minutes < 0 ? ASCII.Code.hyphen : ASCII.Code.plusSign)
+            emitPair(minutes.magnitude / 60)
+            emitPair(minutes.magnitude % 60)
         }
     }
 }
@@ -275,16 +291,16 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Serializable, Binary.Serializable {
         _ timestamp: IETF.RFC.`2822`.Timestamp,
         into buffer: inout Buffer
     ) where Buffer.Element == ASCII.Code {
-        buffer.reserveCapacity(buffer.count + textCapacity)
-        write(timestamp) { buffer.append(ASCII.Code($0)) }
+        buffer.reserve(additional: textCapacity)
+        write(timestamp) { buffer.append($0) }
     }
 
     public static func serialize<Buffer: RangeReplaceableCollection>(
         _ timestamp: IETF.RFC.`2822`.Timestamp,
         into buffer: inout Buffer
     ) where Buffer.Element == Byte {
-        buffer.reserveCapacity(buffer.count + textCapacity)
-        write(timestamp) { buffer.append(Byte($0)) }
+        buffer.reserve(additional: textCapacity)
+        write(timestamp) { buffer.append($0.byte) }
     }
 }
 
@@ -294,103 +310,75 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
     where Bytes.Element == Byte {
         guard !bytes.isEmpty else { throw Error.empty }
 
-        var codeArray: [ASCII.Code]
+        let codeArray: [ASCII.Code]
         do throws(ASCII.Code.Error) {
             codeArray = try bytes.map { byte throws(ASCII.Code.Error) in try ASCII.Code(byte) }
         } catch {
             throw Error.invalidFormat(String(decoding: bytes, as: UTF8.self))
         }
 
-        while !codeArray.isEmpty
-            && (codeArray.first == ASCII.Code.space || codeArray.first == ASCII.Code.htab)
-        {
-            codeArray.removeFirst()
-        }
-        while !codeArray.isEmpty
-            && (codeArray.last == ASCII.Code.space || codeArray.last == ASCII.Code.htab)
-        {
-            codeArray.removeLast()
-        }
+        var rest = IETF.RFC.`2822`.trimmed(codeArray[...])
+        guard !rest.isEmpty else { throw Error.empty }
 
-        guard !codeArray.isEmpty else { throw Error.empty }
-
-        let original = String(ascii: codeArray)
-
-        let dayNames: [String: DayOfWeek] = [
-            "mon": .monday, "tue": .tuesday, "wed": .wednesday, "thu": .thursday,
-            "fri": .friday, "sat": .saturday, "sun": .sunday,
-        ]
-        let monthNames: [String: Month] = [
-            "jan": .january, "feb": .february, "mar": .march, "apr": .april,
-            "may": .may, "jun": .june, "jul": .july, "aug": .august,
-            "sep": .september, "oct": .october, "nov": .november, "dec": .december,
-        ]
-
-        var idx = 0
-        let end = codeArray.count
+        let original = String(ascii: rest)
 
         func skipCFWS() {
-            while idx < end {
-                if codeArray[idx] == ASCII.Code.space || codeArray[idx] == ASCII.Code.htab {
-                    idx += 1
-                } else if codeArray[idx] == ASCII.Code.leftParenthesis {
-                    var depth = 1
-                    idx += 1
-                    while idx < end && depth > 0 {
-                        if codeArray[idx] == ASCII.Code.reverseSolidus && idx + 1 < end {
-                            idx += 2
-                            continue
-                        } else if codeArray[idx] == ASCII.Code.leftParenthesis {
-                            depth += 1
-                        } else if codeArray[idx] == ASCII.Code.rightParenthesis {
-                            depth -= 1
-                        }
-                        idx += 1
-                    }
+            while let code = rest.first {
+                if IETF.RFC.`2822`.isBlank(code) {
+                    rest = rest.dropFirst()
+                } else if code == ASCII.Code.leftParenthesis {
+                    skipComment()
                 } else {
                     break
                 }
             }
         }
 
-        func peekLetters(_ count: Int) -> String? {
-            guard idx + count <= end else { return nil }
-            guard codeArray[idx..<(idx + count)].allSatisfy(\.isLetter) else { return nil }
-            return String(ascii: codeArray[idx..<(idx + count)]).lowercased()
+        func skipComment() {
+            var depth = 0
+            while let code = rest.popFirst() {
+                if code == ASCII.Code.reverseSolidus {
+                    rest = rest.dropFirst()
+                } else if code == ASCII.Code.leftParenthesis {
+                    depth &+= 1
+                } else if code == ASCII.Code.rightParenthesis {
+                    depth &-= 1
+                    if depth == 0 { break }
+                }
+            }
         }
 
-        func parseDigits(maximum: Int) -> (value: Int, count: Int)? {
-            var value = 0
-            var count = 0
-            while idx < end, count < maximum, let digit = ASCII.Decimal.value(codeArray[idx]) {
-                value = value * 10 + Int(digit)
-                idx += 1
-                count += 1
-            }
-            return count > 0 ? (value, count) : nil
+        func skip(_ separator: ASCII.Code) -> Bool {
+            skipCFWS()
+            guard rest.first == separator else { return false }
+            rest = rest.dropFirst()
+            return true
+        }
+
+        func letters() -> String {
+            String(ascii: rest.prefix(3).prefix { $0.isLetter }).lowercased()
+        }
+
+        func parseDigits(in codes: ArraySlice<ASCII.Code>) -> (value: Int, count: Int)? {
+            let digits = codes.prefix { $0.isDigit }
+            guard let value = Int(String(ascii: digits)) else { return nil }
+            rest = rest.dropFirst(digits.count)
+            return (value, digits.count)
         }
 
         func parseZone() -> Zone? {
-            guard idx < end else { return nil }
-            if codeArray[idx] == ASCII.Code.plusSign || codeArray[idx] == ASCII.Code.hyphen {
-                let isNegative = codeArray[idx] == ASCII.Code.hyphen
-                let saved = idx
-                idx += 1
-                guard let (value, count) = parseDigits(maximum: 4), count == 4, value % 100 <= 59 else {
-                    idx = saved
-                    return nil
-                }
-                let minutes = (value / 100) * 60 + (value % 100)
-                if minutes == 0 && isNegative { return .unknown }
-                return .offset(minutes: isNegative ? -minutes : minutes)
+            if let sign = rest.first, sign == ASCII.Code.plusSign || sign == ASCII.Code.hyphen {
+                rest = rest.dropFirst()
+                guard let (value, count) = parseDigits(in: rest.prefix(4)), count == 4, value % 100 <= 59 else { return nil }
+                let minutes = value / 100 * 60 + value % 100
+                guard sign == ASCII.Code.hyphen else { return .offset(minutes: minutes) }
+                return minutes == 0 ? .unknown : .offset(minutes: 0 - minutes)
             }
 
-            var letterEnd = idx
-            while letterEnd < end && codeArray[letterEnd].isLetter { letterEnd += 1 }
-            guard letterEnd > idx else { return nil }
-            let token = String(ascii: codeArray[idx..<letterEnd]).uppercased()
-            idx = letterEnd
-            switch token {
+            let token = rest.prefix { $0.isLetter }
+            guard !token.isEmpty else { return nil }
+            rest = rest.dropFirst(token.count)
+            switch String(ascii: token).uppercased() {
             case "UT", "GMT": return .offset(minutes: 0)
             case "EST": return .offset(minutes: -300)
             case "EDT": return .offset(minutes: -240)
@@ -406,92 +394,57 @@ extension IETF.RFC.`2822`.Timestamp: ASCII.Parseable {
 
         skipCFWS()
         var dayOfWeek: DayOfWeek?
-        let beforeDayName = idx
-        if let token = peekLetters(3), let candidate = dayNames[token] {
-            idx += 3
+        if let candidate = DayOfWeek(letters: letters()) {
+            rest = rest.dropFirst(3)
+            guard skip(ASCII.Code.comma) else { throw Error.invalidFormat(original) }
+            dayOfWeek = candidate
+        }
+
+        skipCFWS()
+        guard let (day, _) = parseDigits(in: rest.prefix(2)) else { throw Error.invalidFormat(original) }
+
+        skipCFWS()
+        guard let month = Month(letters: letters()) else { throw Error.invalidMonthName(String(ascii: rest)) }
+        rest = rest.dropFirst(3)
+
+        skipCFWS()
+        guard let (yearValue, yearDigits) = parseDigits(in: rest.prefix(9)) else { throw Error.invalidFormat(original) }
+        let century =
+            switch yearDigits {
+            case 2: yearValue < 50 ? 2000 : 1900
+            case 3: 1900
+            default: 0
+            }
+
+        skipCFWS()
+        guard let (hour, _) = parseDigits(in: rest.prefix(2)), skip(ASCII.Code.colon) else {
+            throw Error.invalidFormat(original)
+        }
+
+        skipCFWS()
+        guard let (minute, _) = parseDigits(in: rest.prefix(2)) else { throw Error.invalidFormat(original) }
+
+        var second = 0
+        if skip(ASCII.Code.colon) {
             skipCFWS()
-            if idx < end && codeArray[idx] == ASCII.Code.comma {
-                idx += 1
-                dayOfWeek = candidate
-            } else {
-                idx = beforeDayName
-            }
-        }
-
-        skipCFWS()
-        guard let (dayValue, _) = parseDigits(maximum: 2) else { throw Error.invalidFormat(original) }
-        guard dayValue >= 1 && dayValue <= 31 else {
-            throw Error.invalidComponent("day", "\(dayValue)")
-        }
-
-        skipCFWS()
-        guard let monthToken = peekLetters(3), let month = monthNames[monthToken] else {
-            let remainder = String(ascii: codeArray[idx...])
-            throw Error.invalidMonthName(remainder)
-        }
-        idx += 3
-
-        skipCFWS()
-        guard let (yearValue, yearDigits) = parseDigits(maximum: 9) else {
-            throw Error.invalidFormat(original)
-        }
-        var year = yearValue
-        if yearDigits == 2 {
-
-            year += yearValue < 50 ? 2000 : 1900
-        } else if yearDigits == 3 {
-            year += 1900
-        }
-
-        skipCFWS()
-        guard let (hourValue, _) = parseDigits(maximum: 2) else { throw Error.invalidFormat(original) }
-        guard hourValue >= 0 && hourValue <= 23 else {
-            throw Error.invalidComponent("hour", "\(hourValue)")
-        }
-
-        skipCFWS()
-        guard idx < end && codeArray[idx] == ASCII.Code.colon else {
-            throw Error.invalidFormat(original)
-        }
-        idx += 1
-        skipCFWS()
-        guard let (minuteValue, _) = parseDigits(maximum: 2) else {
-            throw Error.invalidFormat(original)
-        }
-        guard minuteValue >= 0 && minuteValue <= 59 else {
-            throw Error.invalidComponent("minute", "\(minuteValue)")
-        }
-
-        var secondValue = 0
-        skipCFWS()
-        if idx < end && codeArray[idx] == ASCII.Code.colon {
-            idx += 1
-            skipCFWS()
-            guard let (parsedSecond, _) = parseDigits(maximum: 2) else {
-                throw Error.invalidFormat(original)
-            }
-
-            guard parsedSecond >= 0 && parsedSecond <= 60 else {
-                throw Error.invalidComponent("second", "\(parsedSecond)")
-            }
-            secondValue = parsedSecond
+            guard let (value, _) = parseDigits(in: rest.prefix(2)) else { throw Error.invalidFormat(original) }
+            second = value
         }
 
         skipCFWS()
         guard let zone = parseZone() else { throw Error.invalidZone(original) }
 
         skipCFWS()
-        guard idx == end else { throw Error.invalidFormat(original) }
+        guard rest.isEmpty else { throw Error.invalidFormat(original) }
 
-        self.init(
-            __unchecked: (),
-            dayOfWeek: dayOfWeek,
-            day: dayValue,
+        try self.init(
+            validating: dayOfWeek,
+            day: day,
             month: month,
-            year: year,
-            hour: hourValue,
-            minute: minuteValue,
-            second: secondValue,
+            year: yearValue &+ century,
+            hour: hour,
+            minute: minute,
+            second: second,
             zone: zone
         )
     }

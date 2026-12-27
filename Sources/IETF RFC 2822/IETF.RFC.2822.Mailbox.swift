@@ -32,10 +32,19 @@ extension IETF.RFC.`2822`.Mailbox {
         }
     }
 
-    fileprivate static func preconditionInjectionSafe(_ displayName: String) {
-        precondition(
-            !displayName.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A })
-        )
+    fileprivate static func needsQuoting(_ displayName: String) -> Bool {
+        IETF.RFC.`2822`.codes(displayName).contains { code in
+            !code.isLetter && !code.isDigit && code != ASCII.Code.space
+        }
+    }
+
+    static func list(_ codes: ArraySlice<ASCII.Code>) throws(Error) -> [Self] {
+        var mailboxes: [Self] = []
+        for piece in IETF.RFC.`2822`.split(codes, at: ASCII.Code.comma) {
+            let trimmed = IETF.RFC.`2822`.trimmed(piece)
+            if !trimmed.isEmpty { mailboxes.append(try Self(ascii: trimmed.lazy.map(\.byte))) }
+        }
+        return mailboxes
     }
 }
 
@@ -46,16 +55,9 @@ extension IETF.RFC.`2822`.Mailbox: ASCII.Serializable, Binary.Serializable {
         into buffer: inout Buffer
     ) where Buffer.Element == ASCII.Code {
         if let displayName = mailbox.displayName {
-            preconditionInjectionSafe(displayName)
-            let needsQuoting = displayName.utf8.contains { byte in
-                let code = ASCII.Code(byte)
-                return !code.isLetter && !code.isDigit && code != ASCII.Code.space
-            }
-            if needsQuoting {
+            if needsQuoting(displayName) {
                 buffer.append(ASCII.Code.quotationMark)
-                for byte in displayName.utf8 {
-                    let code = ASCII.Code(byte)
-
+                for code in IETF.RFC.`2822`.codes(displayName) {
                     if code == ASCII.Code.quotationMark || code == ASCII.Code.reverseSolidus {
                         buffer.append(ASCII.Code.reverseSolidus)
                     }
@@ -63,7 +65,7 @@ extension IETF.RFC.`2822`.Mailbox: ASCII.Serializable, Binary.Serializable {
                 }
                 buffer.append(ASCII.Code.quotationMark)
             } else {
-                for byte in displayName.utf8 { buffer.append(ASCII.Code(byte)) }
+                for code in IETF.RFC.`2822`.codes(displayName) { buffer.append(code) }
             }
             buffer.append(ASCII.Code.space)
             buffer.append(ASCII.Code.lessThanSign)
@@ -79,20 +81,13 @@ extension IETF.RFC.`2822`.Mailbox: ASCII.Serializable, Binary.Serializable {
         into buffer: inout Buffer
     ) where Buffer.Element == Byte {
         if let displayName = mailbox.displayName {
-            preconditionInjectionSafe(displayName)
-            let needsQuoting = displayName.utf8.contains { byte in
-                let code = ASCII.Code(byte)
-                return !code.isLetter && !code.isDigit && code != ASCII.Code.space
-            }
-            if needsQuoting {
+            if needsQuoting(displayName) {
                 buffer.append(ASCII.Code.quotationMark.byte)
-                for byte in displayName.utf8 {
-                    let code = ASCII.Code(byte)
-
+                for code in IETF.RFC.`2822`.codes(displayName) {
                     if code == ASCII.Code.quotationMark || code == ASCII.Code.reverseSolidus {
                         buffer.append(ASCII.Code.reverseSolidus.byte)
                     }
-                    buffer.append(Byte(byte))
+                    buffer.append(code.byte)
                 }
                 buffer.append(ASCII.Code.quotationMark.byte)
             } else {
@@ -123,44 +118,20 @@ extension IETF.RFC.`2822`.Mailbox: ASCII.Parseable {
 
         if let openIndex = codeArray.lastIndex(of: ASCII.Code.lessThanSign) {
 
-            guard let closeIndex = codeArray.lastIndex(of: ASCII.Code.greaterThanSign),
-                closeIndex > openIndex
-            else {
+            let tail = codeArray[openIndex...].dropFirst()
+            guard let closeIndex = tail.lastIndex(of: ASCII.Code.greaterThanSign) else {
                 throw Error.missingClosingAngleBracket(String(decoding: bytes, as: UTF8.self))
             }
 
-            var trimmedDisplayNameCodes: [ASCII.Code] = []
-            trimmedDisplayNameCodes.append(contentsOf: codeArray[..<openIndex])
-            while !trimmedDisplayNameCodes.isEmpty
-                && (trimmedDisplayNameCodes.first == ASCII.Code.space
-                    || trimmedDisplayNameCodes.first == ASCII.Code.htab)
-            {
-                trimmedDisplayNameCodes.removeFirst()
+            var name = IETF.RFC.`2822`.trimmed(codeArray[..<openIndex])
+            if name.first == ASCII.Code.quotationMark && name.last == ASCII.Code.quotationMark {
+                name = name.dropFirst().dropLast()
             }
-            while !trimmedDisplayNameCodes.isEmpty
-                && (trimmedDisplayNameCodes.last == ASCII.Code.space
-                    || trimmedDisplayNameCodes.last == ASCII.Code.htab)
-            {
-                trimmedDisplayNameCodes.removeLast()
-            }
-
-            var displayName = String(ascii: trimmedDisplayNameCodes)
-
-            if !trimmedDisplayNameCodes.isEmpty
-                && trimmedDisplayNameCodes.first == ASCII.Code.quotationMark
-                && trimmedDisplayNameCodes.last == ASCII.Code.quotationMark
-            {
-                displayName = String(
-                    ascii: trimmedDisplayNameCodes.dropFirst().dropLast()
-                )
-            }
-
-            let addrSpecStart = codeArray.index(after: openIndex)
-            let addrSpecBytes = codeArray[addrSpecStart..<closeIndex].map({ $0.byte })
+            let displayName = String(ascii: name)
 
             let emailAddress: IETF.RFC.`2822`.AddrSpec
             do throws(IETF.RFC.`2822`.AddrSpec.Error) {
-                emailAddress = try IETF.RFC.`2822`.AddrSpec(ascii: addrSpecBytes)
+                emailAddress = try IETF.RFC.`2822`.AddrSpec(ascii: tail[..<closeIndex].lazy.map(\.byte))
             } catch {
                 throw Error.invalidAddrSpec(error)
             }
@@ -206,12 +177,7 @@ extension IETF.RFC.`2822`.Mailbox: CustomStringConvertible {
 
     public var description: String {
         guard let displayName else { return emailAddress.description }
-        Self.preconditionInjectionSafe(displayName)
-        let needsQuoting = displayName.utf8.contains { byte in
-            let code = ASCII.Code(byte)
-            return !code.isLetter && !code.isDigit && code != ASCII.Code.space
-        }
-        guard needsQuoting else { return "\(displayName) <\(emailAddress)>" }
+        guard Self.needsQuoting(displayName) else { return "\(displayName) <\(emailAddress)>" }
 
         var escaped = ""
         escaped.reserveCapacity(displayName.count)

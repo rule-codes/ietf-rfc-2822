@@ -31,52 +31,17 @@ extension IETF.RFC.`2822`.Message.ID {
         guard string.utf8.allSatisfy({ $0 < 0x80 }) else {
             throw failure()
         }
-        return string.utf8.lazy.map { ASCII.Code($0) }
-    }
-
-    private static func isAtext(_ code: ASCII.Code) -> Bool {
-        code.isLetter || code.isDigit || code == 0x21
-            || code == ASCII.Code.numberSign
-            || code == ASCII.Code.dollarSign
-            || code == ASCII.Code.percentSign
-            || code == ASCII.Code.ampersand
-            || code == ASCII.Code.apostrophe
-            || code == ASCII.Code.asterisk
-            || code == ASCII.Code.plusSign
-            || code == ASCII.Code.hyphen
-            || code == ASCII.Code.solidus
-            || code == ASCII.Code.equalsSign
-            || code == ASCII.Code.questionMark
-            || code == ASCII.Code.circumflexAccent
-            || code == 0x5F
-            || code == 0x60
-            || code == 0x7B
-            || code == ASCII.Code.verticalLine
-            || code == 0x7D
-            || code == 0x7E
-    }
-
-    private static func isDotAtom<Codes: BidirectionalCollection<ASCII.Code>>(_ codes: Codes) -> Bool {
-        guard let first = codes.first, let last = codes.last else { return false }
-        guard first != ASCII.Code.period && last != ASCII.Code.period else { return false }
-        var previousCode: ASCII.Code = ASCII.Code(0)
-        for code in codes {
-            if code == ASCII.Code.period && previousCode == ASCII.Code.period { return false }
-            previousCode = code
-            if code == ASCII.Code.period { continue }
-            guard isAtext(code) else { return false }
-        }
-        return true
+        return IETF.RFC.`2822`.codes(string)
     }
 
     static func validate<Codes: BidirectionalCollection<ASCII.Code>>(idLeft codes: Codes) throws(Error) {
-        guard let first = codes.first, let last = codes.last else {
-            throw Error.invalidIdLeft("")
-        }
-        if codes.count >= 2 && first == ASCII.Code.quotationMark && last == ASCII.Code.quotationMark {
+        if codes.count >= 2 && codes.first == ASCII.Code.quotationMark && codes.last == ASCII.Code.quotationMark {
             var isEscaped = false
             for code in codes.dropFirst().dropLast() {
                 if isEscaped {
+                    guard IETF.RFC.`2822`.isText(code) else {
+                        throw Error.invalidIdLeft(String(ascii: codes))
+                    }
                     isEscaped = false
                 } else if code == ASCII.Code.reverseSolidus {
                     isEscaped = true
@@ -92,19 +57,14 @@ extension IETF.RFC.`2822`.Message.ID {
                 throw Error.invalidIdLeft(String(ascii: codes))
             }
         } else {
-            guard isDotAtom(codes) else {
+            guard IETF.RFC.`2822`.AddrSpec.isDotAtom(codes) else {
                 throw Error.invalidIdLeft(String(ascii: codes))
             }
         }
     }
 
     static func validate<Codes: BidirectionalCollection<ASCII.Code>>(idRight codes: Codes) throws(Error) {
-        guard let first = codes.first, let last = codes.last else {
-            throw Error.invalidIdRight("")
-        }
-        if codes.count >= 2 && first == ASCII.Code.leftSquareBracket
-            && last == ASCII.Code.rightSquareBracket
-        {
+        if codes.first == ASCII.Code.leftSquareBracket && codes.last == ASCII.Code.rightSquareBracket {
             for code in codes.dropFirst().dropLast() {
                 let isValidDText = (code >= 33 && code <= 90) || (code >= 94 && code <= 126)
                 guard isValidDText else {
@@ -112,7 +72,7 @@ extension IETF.RFC.`2822`.Message.ID {
                 }
             }
         } else {
-            guard isDotAtom(codes) else {
+            guard IETF.RFC.`2822`.AddrSpec.isDotAtom(codes) else {
                 throw Error.invalidIdRight(String(ascii: codes))
             }
         }
@@ -136,11 +96,11 @@ extension IETF.RFC.`2822`.Message.ID: ASCII.Serializable, Binary.Serializable {
         _ id: IETF.RFC.`2822`.Message.ID,
         into buffer: inout Buffer
     ) where Buffer.Element == ASCII.Code {
-        buffer.reserveCapacity(id.idLeft.count + id.idRight.count + 3)
+        buffer.reserve(additional: id.idLeft.utf8.count + id.idRight.utf8.count + 3)
         buffer.append(ASCII.Code.lessThanSign)
-        for byte in id.idLeft.utf8 { buffer.append(ASCII.Code(byte)) }
+        for code in IETF.RFC.`2822`.codes(id.idLeft) { buffer.append(code) }
         buffer.append(ASCII.Code.commercialAt)
-        for byte in id.idRight.utf8 { buffer.append(ASCII.Code(byte)) }
+        for code in IETF.RFC.`2822`.codes(id.idRight) { buffer.append(code) }
         buffer.append(ASCII.Code.greaterThanSign)
     }
 
@@ -148,7 +108,7 @@ extension IETF.RFC.`2822`.Message.ID: ASCII.Serializable, Binary.Serializable {
         _ id: IETF.RFC.`2822`.Message.ID,
         into buffer: inout Buffer
     ) where Buffer.Element == Byte {
-        buffer.reserveCapacity(id.idLeft.count + id.idRight.count + 3)
+        buffer.reserve(additional: id.idLeft.utf8.count + id.idRight.utf8.count + 3)
         buffer.append(ASCII.Code.lessThanSign.byte)
         for byte in id.idLeft.utf8 { buffer.append(Byte(byte)) }
         buffer.append(ASCII.Code.commercialAt.byte)
@@ -163,41 +123,31 @@ extension IETF.RFC.`2822`.Message.ID: ASCII.Parseable {
     where Bytes.Element == Byte {
         guard !bytes.isEmpty else { throw Error.empty }
 
-        var codeArray: [ASCII.Code]
+        let codeArray: [ASCII.Code]
         do throws(ASCII.Code.Error) {
             codeArray = try bytes.map { byte throws(ASCII.Code.Error) in try ASCII.Code(byte) }
         } catch {
             throw Error.missingAngleBrackets(String(decoding: bytes, as: UTF8.self))
         }
 
-        while !codeArray.isEmpty
-            && (codeArray.first == ASCII.Code.space || codeArray.first == ASCII.Code.htab)
-        {
-            codeArray.removeFirst()
-        }
-        while !codeArray.isEmpty
-            && (codeArray.last == ASCII.Code.space || codeArray.last == ASCII.Code.htab)
-        {
-            codeArray.removeLast()
-        }
-
-        guard !codeArray.isEmpty else { throw Error.empty }
+        let codes = IETF.RFC.`2822`.trimmed(codeArray[...])
+        guard !codes.isEmpty else { throw Error.empty }
 
         guard
-            codeArray.first == ASCII.Code.lessThanSign
-                && codeArray.last == ASCII.Code.greaterThanSign
+            codes.first == ASCII.Code.lessThanSign
+                && codes.last == ASCII.Code.greaterThanSign
         else {
             throw Error.missingAngleBrackets(String(decoding: bytes, as: UTF8.self))
         }
 
-        let contentCodes: [ASCII.Code] = Array(codeArray.dropFirst().dropLast())
+        let content = codes.dropFirst().dropLast()
 
-        guard let atIndex = contentCodes.firstIndex(of: ASCII.Code.commercialAt) else {
+        guard let atIndex = content.firstIndex(of: ASCII.Code.commercialAt) else {
             throw Error.missingAtSign(String(decoding: bytes, as: UTF8.self))
         }
 
-        let idLeftCodes: [ASCII.Code] = Array(contentCodes[..<atIndex])
-        let idRightCodes: [ASCII.Code] = Array(contentCodes[(atIndex + 1)...])
+        let idLeftCodes = content[..<atIndex]
+        let idRightCodes = content[atIndex...].dropFirst()
 
         try Self.validate(idLeft: idLeftCodes)
         try Self.validate(idRight: idRightCodes)
@@ -207,6 +157,18 @@ extension IETF.RFC.`2822`.Message.ID: ASCII.Parseable {
             idLeft: String(ascii: idLeftCodes),
             idRight: String(ascii: idRightCodes)
         )
+    }
+}
+
+extension IETF.RFC.`2822`.Message.ID {
+
+    static func list(_ codes: ArraySlice<ASCII.Code>) throws(Error) -> [Self] {
+        var ids: [Self] = []
+        for piece in IETF.RFC.`2822`.split(codes, at: ASCII.Code.space) {
+            let trimmed = IETF.RFC.`2822`.trimmed(piece)
+            if trimmed.first == ASCII.Code.lessThanSign { ids.append(try Self(ascii: trimmed.lazy.map(\.byte))) }
+        }
+        return ids
     }
 }
 

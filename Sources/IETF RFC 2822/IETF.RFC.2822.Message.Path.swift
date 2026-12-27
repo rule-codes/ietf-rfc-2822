@@ -49,34 +49,24 @@ extension IETF.RFC.`2822`.Message.Path: ASCII.Parseable {
     where Bytes.Element == Byte {
         guard !bytes.isEmpty else { throw Error.empty }
 
-        var codeArray: [ASCII.Code]
+        let codeArray: [ASCII.Code]
         do throws(ASCII.Code.Error) {
             codeArray = try bytes.map { byte throws(ASCII.Code.Error) in try ASCII.Code(byte) }
         } catch {
             throw Error.missingAngleBrackets(String(decoding: bytes, as: UTF8.self))
         }
 
-        while !codeArray.isEmpty
-            && (codeArray.first == ASCII.Code.space || codeArray.first == ASCII.Code.htab)
-        {
-            codeArray.removeFirst()
-        }
-        while !codeArray.isEmpty
-            && (codeArray.last == ASCII.Code.space || codeArray.last == ASCII.Code.htab)
-        {
-            codeArray.removeLast()
-        }
-
-        guard !codeArray.isEmpty else { throw Error.empty }
+        let codes = IETF.RFC.`2822`.trimmed(codeArray[...])
+        guard !codes.isEmpty else { throw Error.empty }
 
         guard
-            codeArray.first == ASCII.Code.lessThanSign
-                && codeArray.last == ASCII.Code.greaterThanSign
+            codes.first == ASCII.Code.lessThanSign
+                && codes.last == ASCII.Code.greaterThanSign
         else {
             throw Error.missingAngleBrackets(String(decoding: bytes, as: UTF8.self))
         }
 
-        let contentBytes = codeArray.dropFirst().dropLast().map({ $0.byte })
+        let contentBytes = codes.dropFirst().dropLast().lazy.map(\.byte)
 
         if contentBytes.isEmpty {
             self.init(__unchecked: (), addrSpec: nil)

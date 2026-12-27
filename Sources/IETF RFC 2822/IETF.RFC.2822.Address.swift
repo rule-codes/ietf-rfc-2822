@@ -25,15 +25,6 @@ extension IETF.RFC.`2822` {
     }
 }
 
-extension IETF.RFC.`2822`.Address {
-
-    fileprivate static func preconditionGroupDisplayNameInjectionSafe(_ displayName: String) {
-        precondition(
-            !displayName.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A })
-        )
-    }
-}
-
 extension IETF.RFC.`2822`.Address: Hashable {}
 
 extension IETF.RFC.`2822`.Address: ASCII.Serializable, Binary.Serializable {
@@ -47,8 +38,7 @@ extension IETF.RFC.`2822`.Address: ASCII.Serializable, Binary.Serializable {
             IETF.RFC.`2822`.Mailbox.serialize(mailbox, into: &buffer)
 
         case .group(let displayName, let mailboxes):
-            preconditionGroupDisplayNameInjectionSafe(displayName)
-            for byte in displayName.utf8 { buffer.append(ASCII.Code(byte)) }
+            for code in IETF.RFC.`2822`.codes(displayName) { buffer.append(code) }
             buffer.append(ASCII.Code.colon)
             for (index, mailbox) in mailboxes.enumerated() {
                 if index > 0 {
@@ -72,7 +62,6 @@ extension IETF.RFC.`2822`.Address: ASCII.Serializable, Binary.Serializable {
             IETF.RFC.`2822`.Mailbox.serialize(mailbox, into: &buffer)
 
         case .group(let displayName, let mailboxes):
-            preconditionGroupDisplayNameInjectionSafe(displayName)
             for byte in displayName.utf8 { buffer.append(Byte(byte)) }
             buffer.append(ASCII.Code.colon.byte)
             for (index, mailbox) in mailboxes.enumerated() {
@@ -104,130 +93,45 @@ extension IETF.RFC.`2822`.Address: ASCII.Parseable {
 
         var inAngleBracket = false
         var inQuote = false
-        var colonIndex: Int?
-        var semicolonIndex: Int?
+        var groupName: ArraySlice<ASCII.Code>?
+        var afterColon: ArraySlice<ASCII.Code> = []
+        var members: ArraySlice<ASCII.Code>?
 
-        for (index, code) in codeArray.enumerated() {
+        var rest = codeArray[...]
+        while members == nil, let code = rest.popFirst() {
             if code == ASCII.Code.quotationMark && !inAngleBracket {
-                inQuote.toggle()
+                inQuote = !inQuote
             } else if code == ASCII.Code.lessThanSign && !inQuote {
                 inAngleBracket = true
             } else if code == ASCII.Code.greaterThanSign && !inQuote {
                 inAngleBracket = false
-            } else if code == ASCII.Code.colon && !inAngleBracket && !inQuote && colonIndex == nil {
-                colonIndex = index
-            } else if code == ASCII.Code.semicolon && colonIndex != nil && !inQuote {
-                semicolonIndex = index
-                break
+            } else if code == ASCII.Code.colon && !inAngleBracket && !inQuote && groupName == nil {
+                groupName = codeArray.dropLast(rest.count).dropLast()
+                afterColon = rest
+            } else if code == ASCII.Code.semicolon && groupName != nil && !inQuote {
+                members = afterColon.dropLast(rest.count).dropLast()
             }
         }
 
-        if let colonIdx = colonIndex {
+        if let groupName {
 
-            guard let semiIdx = semicolonIndex else {
+            guard let members else {
                 throw Error.missingGroupTerminator(String(decoding: bytes, as: UTF8.self))
             }
 
-            var displayNameCodes: [ASCII.Code] = Array(codeArray[..<colonIdx])
-            while !displayNameCodes.isEmpty
-                && (displayNameCodes.first == ASCII.Code.space
-                    || displayNameCodes.first == ASCII.Code.htab)
-            {
-                displayNameCodes.removeFirst()
-            }
-            while !displayNameCodes.isEmpty
-                && (displayNameCodes.last == ASCII.Code.space
-                    || displayNameCodes.last == ASCII.Code.htab)
-            {
-                displayNameCodes.removeLast()
+            var name = IETF.RFC.`2822`.trimmed(groupName)
+            if name.first == ASCII.Code.quotationMark && name.last == ASCII.Code.quotationMark {
+                name = name.dropFirst().dropLast()
             }
 
-            let displayName =
-                if !displayNameCodes.isEmpty && displayNameCodes.first == ASCII.Code.quotationMark
-                    && displayNameCodes.last == ASCII.Code.quotationMark
-                {
-                    String(ascii: displayNameCodes.dropFirst().dropLast())
-                } else {
-                    String(ascii: displayNameCodes)
-                }
-
+            let mailboxes: [IETF.RFC.`2822`.Mailbox]
             do throws(IETF.RFC.`2822`.Mailbox.Error) {
-                try IETF.RFC.`2822`.Mailbox.validateDisplayName(displayName)
+                mailboxes = try IETF.RFC.`2822`.Mailbox.list(members)
             } catch {
-                throw Error.invalidDisplayName(displayName)
+                throw Error.invalidMailbox(error)
             }
 
-            let mailboxListStart = codeArray.index(after: colonIdx)
-            let mailboxListCodes = codeArray[mailboxListStart..<semiIdx]
-
-            var mailboxes: [IETF.RFC.`2822`.Mailbox] = []
-
-            if !mailboxListCodes.isEmpty {
-
-                var currentMailbox: [ASCII.Code] = []
-                var inQuote = false
-                var inBracket = false
-
-                for code in mailboxListCodes {
-                    if code == ASCII.Code.quotationMark && !inBracket {
-                        inQuote.toggle()
-                        currentMailbox.append(code)
-                    } else if code == ASCII.Code.lessThanSign && !inQuote {
-                        inBracket = true
-                        currentMailbox.append(code)
-                    } else if code == ASCII.Code.greaterThanSign && !inQuote {
-                        inBracket = false
-                        currentMailbox.append(code)
-                    } else if code == ASCII.Code.comma && !inQuote && !inBracket {
-
-                        var trimmed = currentMailbox
-                        while !trimmed.isEmpty
-                            && (trimmed.first == ASCII.Code.space
-                                || trimmed.first == ASCII.Code.htab)
-                        {
-                            trimmed.removeFirst()
-                        }
-                        while !trimmed.isEmpty
-                            && (trimmed.last == ASCII.Code.space || trimmed.last == ASCII.Code.htab)
-                        {
-                            trimmed.removeLast()
-                        }
-                        if !trimmed.isEmpty {
-                            do throws(IETF.RFC.`2822`.Mailbox.Error) {
-                                let mailbox = try IETF.RFC.`2822`.Mailbox(ascii: trimmed.map({ $0.byte }))
-                                mailboxes.append(mailbox)
-                            } catch {
-                                throw Error.invalidMailbox(error)
-                            }
-                        }
-                        currentMailbox = []
-                    } else {
-                        currentMailbox.append(code)
-                    }
-                }
-
-                var trimmed = currentMailbox
-                while !trimmed.isEmpty
-                    && (trimmed.first == ASCII.Code.space || trimmed.first == ASCII.Code.htab)
-                {
-                    trimmed.removeFirst()
-                }
-                while !trimmed.isEmpty
-                    && (trimmed.last == ASCII.Code.space || trimmed.last == ASCII.Code.htab)
-                {
-                    trimmed.removeLast()
-                }
-                if !trimmed.isEmpty {
-                    do throws(IETF.RFC.`2822`.Mailbox.Error) {
-                        let mailbox = try IETF.RFC.`2822`.Mailbox(ascii: trimmed.map({ $0.byte }))
-                        mailboxes.append(mailbox)
-                    } catch {
-                        throw Error.invalidMailbox(error)
-                    }
-                }
-            }
-
-            self.init(__unchecked: (), kind: .group(displayName, mailboxes))
+            try self.init(.group(String(ascii: name), mailboxes))
         } else {
 
             do throws(IETF.RFC.`2822`.Mailbox.Error) {
@@ -237,6 +141,18 @@ extension IETF.RFC.`2822`.Address: ASCII.Parseable {
                 throw Error.invalidMailbox(error)
             }
         }
+    }
+}
+
+extension IETF.RFC.`2822`.Address {
+
+    static func list(_ codes: ArraySlice<ASCII.Code>) throws(Error) -> [Self] {
+        var addresses: [Self] = []
+        for piece in IETF.RFC.`2822`.split(codes, at: ASCII.Code.comma) {
+            let trimmed = IETF.RFC.`2822`.trimmed(piece)
+            if !trimmed.isEmpty { addresses.append(try Self(ascii: trimmed.lazy.map(\.byte))) }
+        }
+        return addresses
     }
 }
 
@@ -261,7 +177,6 @@ extension IETF.RFC.`2822`.Address: CustomStringConvertible {
             return mailbox.description
 
         case .group(let displayName, let mailboxes):
-            Self.preconditionGroupDisplayNameInjectionSafe(displayName)
             if mailboxes.isEmpty { return "\(displayName):;" }
             let members = mailboxes.map({ $0.description }).joined(separator: ", ")
             return "\(displayName): \(members);"

@@ -36,6 +36,27 @@ extension IETF.RFC.`2822`.Timestamp.Month {
     }
 }
 
+extension IETF.RFC.`2822`.Timestamp.Month {
+
+    init?(letters: String) {
+        switch letters {
+        case "jan": self = .january
+        case "feb": self = .february
+        case "mar": self = .march
+        case "apr": self = .april
+        case "may": self = .may
+        case "jun": self = .june
+        case "jul": self = .july
+        case "aug": self = .august
+        case "sep": self = .september
+        case "oct": self = .october
+        case "nov": self = .november
+        case "dec": self = .december
+        default: return nil
+        }
+    }
+}
+
 #if !hasFeature(Embedded)
     extension IETF.RFC.`2822`.Timestamp.Month: Codable {}
 #endif

@@ -3,8 +3,6 @@ import Testing
 
 @testable import IETF_RFC_2822
 
-enum `IETF.RFC.2822.AddrSpec Tests` {}
-
 extension `IETF.RFC.2822.AddrSpec Tests` {
     @Suite
     struct Test {
@@ -197,8 +195,6 @@ extension `IETF.RFC.2822.AddrSpec Tests`.Test {
         }
     }
 }
-
-enum `IETF.RFC.2822.Mailbox Tests` {}
 
 extension `IETF.RFC.2822.Mailbox Tests` {
     @Suite
@@ -410,8 +406,6 @@ extension `IETF.RFC.2822.Mailbox Tests`.Test {
         }
     }
 }
-
-enum `IETF.RFC.2822.Address Tests` {}
 
 extension `IETF.RFC.2822.Address Tests` {
     @Suite
@@ -632,8 +626,6 @@ extension `IETF.RFC.2822.Address Tests`.Test {
     }
 }
 
-enum `IETF.RFC.2822.Message.ID Tests` {}
-
 extension `IETF.RFC.2822.Message.ID Tests` {
     @Suite
     struct Test {
@@ -762,34 +754,32 @@ extension `IETF.RFC.2822.Message.ID Tests` {
     }
 }
 
-enum `IETF.RFC.2822.Timestamp Tests` {}
-
 extension `IETF.RFC.2822.Timestamp Tests` {
     @Suite
     struct Test {
         @Test
-        func `Timestamp creation`() {
-            let timestamp = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0.0)
+        func `Timestamp creation`() throws {
+            let timestamp = try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0.0)
             #expect(timestamp.secondsSinceEpoch == 0.0)
         }
 
         @Test
-        func `Timestamp equality`() {
-            let timestamp1 = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000.0)
-            let timestamp2 = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000.0)
-            let timestamp3 = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 2000.0)
+        func `Timestamp equality`() throws {
+            let timestamp1 = try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000.0)
+            let timestamp2 = try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000.0)
+            let timestamp3 = try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 2000.0)
 
             #expect(timestamp1 == timestamp2)
             #expect(timestamp1 != timestamp3)
         }
 
         @Test
-        func `Timestamp hashable`() {
+        func `Timestamp hashable`() throws {
             var set: Set<IETF.RFC.`2822`.Timestamp> = []
 
-            set.insert(IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000.0))
-            set.insert(IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000.0))
-            set.insert(IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 2000.0))
+            set.insert(try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000.0))
+            set.insert(try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000.0))
+            set.insert(try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 2000.0))
 
             #expect(set.count == 2)
         }
@@ -826,7 +816,7 @@ extension `IETF.RFC.2822.Timestamp Tests` {
 
         @Test
         func `Successfully encodes and decodes`() throws {
-            let original = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1234567890.0)
+            let original = try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1234567890.0)
             let encoded = try JSONEncoder().encode(original)
             let decoded = try JSONDecoder().decode(IETF.RFC.`2822`.Timestamp.self, from: encoded)
             #expect(original == decoded)
@@ -858,7 +848,7 @@ extension `IETF.RFC.2822.Timestamp Tests`.Test {
 
         @Test
         func `Round-trips a generated timestamp through serialize and parse`() throws {
-            let original = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890)
+            let original = try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890)
             var ascii: [ASCII.Code] = []
             IETF.RFC.`2822`.Timestamp.serialize(original, into: &ascii)
             #expect(
@@ -928,15 +918,13 @@ extension `IETF.RFC.2822.Timestamp Tests`.Test {
         }
 
         @Test
-        func `Epoch-constructed timestamp prints the exact mailgun formatter output`() {
+        func `Epoch-constructed timestamp prints the exact mailgun formatter output`() throws {
 
-            let timestamp = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890)
+            let timestamp = try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890)
             #expect(timestamp.description == "Fri, 13 Feb 2009 23:31:30 +0000")
         }
     }
 }
-
-enum `IETF.RFC.2822.Fields Tests` {}
 
 extension `IETF.RFC.2822.Fields Tests` {
     @Suite
@@ -944,7 +932,7 @@ extension `IETF.RFC.2822.Fields Tests` {
         @Test
         func `Successfully creates fields with required fields`() throws {
             let fields = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
                 from: [
                     try IETF.RFC.`2822`.Mailbox(
                         displayName: nil,
@@ -962,7 +950,7 @@ extension `IETF.RFC.2822.Fields Tests` {
         @Test
         func `Successfully creates fields with optional fields`() throws {
             let fields = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
                 from: [
                     try IETF.RFC.`2822`.Mailbox(
                         displayName: "Sender",
@@ -1015,7 +1003,7 @@ extension `IETF.RFC.2822.Fields Tests` {
         @Test
         func `Successfully tests equality`() throws {
             let f1 = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000),
                 from: [
                     try IETF.RFC.`2822`.Mailbox(
                         displayName: nil,
@@ -1027,7 +1015,7 @@ extension `IETF.RFC.2822.Fields Tests` {
                 ]
             )
             let f2 = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000),
                 from: [
                     try IETF.RFC.`2822`.Mailbox(
                         displayName: nil,
@@ -1044,7 +1032,7 @@ extension `IETF.RFC.2822.Fields Tests` {
         @Test
         func `Successfully encodes and decodes`() throws {
             let original = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
                 from: [
                     try IETF.RFC.`2822`.Mailbox(
                         displayName: nil,
@@ -1090,15 +1078,13 @@ extension `IETF.RFC.2822.Fields Tests`.Test {
     }
 }
 
-enum `IETF.RFC.2822.Message Tests` {}
-
 extension `IETF.RFC.2822.Message Tests` {
     @Suite
     struct Test {
         @Test
         func `Successfully creates message with fields only`() throws {
             let fields = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
                 from: [
                     try IETF.RFC.`2822`.Mailbox(
                         displayName: nil,
@@ -1116,7 +1102,7 @@ extension `IETF.RFC.2822.Message Tests` {
         @Test
         func `Successfully creates message with body`() throws {
             let fields = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
                 from: [
                     try IETF.RFC.`2822`.Mailbox(
                         displayName: nil,
@@ -1157,7 +1143,7 @@ extension `IETF.RFC.2822.Message Tests` {
         @Test
         func `Successfully tests equality`() throws {
             let fields = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1000),
                 from: [
                     try IETF.RFC.`2822`.Mailbox(
                         displayName: nil,
@@ -1176,7 +1162,7 @@ extension `IETF.RFC.2822.Message Tests` {
         @Test
         func `Successfully encodes and decodes`() throws {
             let fields = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
                 from: [
                     try IETF.RFC.`2822`.Mailbox(
                         displayName: nil,
@@ -1277,8 +1263,8 @@ extension `IETF.RFC.2822 Tests` {
             #expect(ascii.map(\.byte) == wire)
         }
 
-        @Test func `Timestamp verbs agree`() {
-            let value = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890)
+        @Test func `Timestamp verbs agree`() throws {
+            let value = try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890)
             var ascii: [ASCII.Code] = []
             IETF.RFC.`2822`.Timestamp.serialize(value, into: &ascii)
             var wire: [Byte] = []
@@ -1336,7 +1322,7 @@ extension `IETF.RFC.2822 Tests` {
                 tokens: [
                     try IETF.RFC.`2822`.Message.Received.NameValuePair(name: "from", value: "mx.example.org")
                 ],
-                timestamp: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890)
+                timestamp: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890)
             )
             var ascii: [ASCII.Code] = []
             IETF.RFC.`2822`.Message.Received.serialize(value, into: &ascii)
@@ -1347,7 +1333,7 @@ extension `IETF.RFC.2822 Tests` {
 
         @Test func `Message.ResentBlock verbs agree`() throws {
             let value = IETF.RFC.`2822`.Message.ResentBlock(
-                timestamp: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
+                timestamp: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
                 from: [try mailbox()],
                 to: [try IETF.RFC.`2822`.Address(.mailbox(try mailbox()))]
             )
@@ -1360,7 +1346,7 @@ extension `IETF.RFC.2822 Tests` {
 
         @Test func `Fields verbs agree (deep composition)`() throws {
             let value = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 1_234_567_890),
                 from: [try mailbox()],
                 sender: try mailbox(),
                 to: [try IETF.RFC.`2822`.Address(.mailbox(try mailbox()))],
@@ -1432,7 +1418,7 @@ extension `IETF.RFC.2822.Fields Tests`.Test.`Edge Case` {
         let from = [try mailbox("a"), try mailbox("b")]
         #expect(throws: IETF.RFC.`2822`.Fields.Error.missingRequiredField("Sender")) {
             _ = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
                 from: from
             )
         }
@@ -1441,7 +1427,7 @@ extension `IETF.RFC.2822.Fields Tests`.Test.`Edge Case` {
     @Test
     func `Accepts several From mailboxes with a Sender`() throws {
         let fields = try IETF.RFC.`2822`.Fields(
-            originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
+            originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
             from: [try mailbox("a"), try mailbox("b")],
             sender: try mailbox("a")
         )
@@ -1469,7 +1455,7 @@ extension `IETF.RFC.2822.Fields Tests`.Test.`Edge Case` {
         let from = [try mailbox("a")]
         #expect(throws: IETF.RFC.`2822`.Fields.Error.invalidFieldFormat("Subject", "Hi\r\nBcc: x@example.com")) {
             _ = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
                 from: from,
                 subject: "Hi\r\nBcc: x@example.com"
             )
@@ -1481,7 +1467,7 @@ extension `IETF.RFC.2822.Fields Tests`.Test.`Edge Case` {
         let from = [try mailbox("a")]
         #expect(throws: IETF.RFC.`2822`.Fields.Error.invalidFieldFormat("Comments", "a\nb")) {
             _ = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
                 from: from,
                 comments: "a\nb"
             )
@@ -1493,7 +1479,7 @@ extension `IETF.RFC.2822.Fields Tests`.Test.`Edge Case` {
         let from = [try mailbox("a")]
         #expect(throws: IETF.RFC.`2822`.Fields.Error.invalidFieldFormat("Keywords", "b\rc")) {
             _ = try IETF.RFC.`2822`.Fields(
-                originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
+                originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
                 from: from,
                 keywords: ["a", "b\rc"]
             )
@@ -1503,7 +1489,7 @@ extension `IETF.RFC.2822.Fields Tests`.Test.`Edge Case` {
     @Test
     func `Accepts a Subject with a horizontal tab`() throws {
         let fields = try IETF.RFC.`2822`.Fields(
-            originationDate: IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
+            originationDate: try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0),
             from: [try mailbox("a")],
             subject: "a\tb"
         )

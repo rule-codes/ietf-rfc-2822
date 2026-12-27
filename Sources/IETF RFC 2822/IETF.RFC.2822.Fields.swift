@@ -133,11 +133,11 @@ extension IETF.RFC.`2822`.Fields: ASCII.Serializable, Binary.Serializable {
         into buffer: inout Buffer
     ) where Buffer.Element == ASCII.Code {
         func name(_ s: String) {
-            for byte in s.utf8 { buffer.append(ASCII.Code(byte)) }
+            for code in IETF.RFC.`2822`.codes(s) { buffer.append(code) }
             buffer.append(ASCII.Code.colon)
             buffer.append(ASCII.Code.space)
         }
-        func string(_ s: String) { for byte in s.utf8 { buffer.append(ASCII.Code(byte)) } }
+        func string(_ s: String) { for code in IETF.RFC.`2822`.codes(s) { buffer.append(code) } }
         func crlf() {
             buffer.append(ASCII.Code.cr)
             buffer.append(ASCII.Code.lf)
@@ -372,119 +372,54 @@ extension IETF.RFC.`2822`.Fields: ASCII.Parseable {
             throw Error.invalidFieldFormat("", String(decoding: bytes, as: UTF8.self))
         }
 
-        func trimWhitespace(_ input: [ASCII.Code]) -> [ASCII.Code] {
-            var result = input
-            while !result.isEmpty
-                && (result.first == ASCII.Code.space || result.first == ASCII.Code.htab)
-            {
-                result.removeFirst()
-            }
-            while !result.isEmpty
-                && (result.last == ASCII.Code.space || result.last == ASCII.Code.htab)
-            {
-                result.removeLast()
-            }
-            return result
-        }
-
-        func codesEqualCaseInsensitive(_ codes: [ASCII.Code], _ string: String) -> Bool {
-            let stringCodes: [ASCII.Code]
-            do throws(ASCII.Code.Error) {
-                stringCodes = try [Byte](utf8: string).map { byte throws(ASCII.Code.Error) in try ASCII.Code(byte) }
+        func addresses(_ codes: ArraySlice<ASCII.Code>) throws(Error) -> [IETF.RFC.`2822`.Address]? {
+            do throws(IETF.RFC.`2822`.Address.Error) {
+                let addresses = try IETF.RFC.`2822`.Address.list(codes)
+                return addresses.isEmpty ? nil : addresses
             } catch {
-
-                return false
+                throw Error.invalidAddress(error)
             }
-            guard codes.count == stringCodes.count else { return false }
-            return zip(codes, stringCodes).allSatisfy { $0.lowercased() == $1.lowercased() }
         }
 
-        func splitCodes(_ codes: [ASCII.Code], separator: ASCII.Code) -> [[ASCII.Code]] {
-            var result: [[ASCII.Code]] = []
-            var current: [ASCII.Code] = []
-            var inQuote = false
-            var inBracket = false
-            for code in codes {
-                if code == ASCII.Code.quotationMark && !inBracket {
-                    inQuote.toggle()
-                    current.append(code)
-                } else if code == ASCII.Code.lessThanSign && !inQuote {
-                    inBracket = true
-                    current.append(code)
-                } else if code == ASCII.Code.greaterThanSign && !inQuote {
-                    inBracket = false
-                    current.append(code)
-                } else if code == separator && !inQuote && !inBracket {
-                    result.append(current)
-                    current = []
-                } else {
-                    current.append(code)
-                }
+        func identifiers(_ codes: ArraySlice<ASCII.Code>) throws(Error) -> [IETF.RFC.`2822`.Message.ID]? {
+            do throws(IETF.RFC.`2822`.Message.ID.Error) {
+                let identifiers = try IETF.RFC.`2822`.Message.ID.list(codes)
+                return identifiers.isEmpty ? nil : identifiers
+            } catch {
+                throw Error.invalidMessageID(error)
             }
-            result.append(current)
-            return result
         }
 
-        var headers: [(nameCodes: [ASCII.Code], valueCodes: [ASCII.Code])] = []
+        var headers: [(name: String, value: [ASCII.Code])] = []
         var currentLine: [ASCII.Code] = []
 
-        var i = 0
-        while i < codeArray.count {
-            let code = codeArray[i]
+        func closeLine() {
+            if let colon = currentLine.firstIndex(of: ASCII.Code.colon) {
+                headers.append(
+                    (
+                        name: String(ascii: IETF.RFC.`2822`.trimmed(currentLine[..<colon])).lowercased(),
+                        value: Array(IETF.RFC.`2822`.trimmed(currentLine[colon...].dropFirst()))
+                    )
+                )
+            }
+            currentLine = []
+        }
 
-            if code == ASCII.Code.cr && i + 1 < codeArray.count && codeArray[i + 1] == ASCII.Code.lf {
-
-                i += 2
-
-                if i < codeArray.count
-                    && (codeArray[i] == ASCII.Code.space || codeArray[i] == ASCII.Code.htab)
-                {
-
+        var rest = codeArray[...]
+        while let code = rest.popFirst() {
+            if code == ASCII.Code.lf || (code == ASCII.Code.cr && rest.first == ASCII.Code.lf) {
+                if code == ASCII.Code.cr { rest = rest.dropFirst() }
+                if let next = rest.first, IETF.RFC.`2822`.isBlank(next) {
                     currentLine.append(ASCII.Code.space)
-                    i += 1
+                    rest = rest.dropFirst()
                 } else {
-
-                    if !currentLine.isEmpty {
-                        if let colonIdx = currentLine.firstIndex(of: ASCII.Code.colon) {
-                            let nameCodes = trimWhitespace(Array(currentLine[..<colonIdx]))
-                            let valueCodes = trimWhitespace(Array(currentLine[(colonIdx + 1)...]))
-                            headers.append((nameCodes: nameCodes, valueCodes: valueCodes))
-                        }
-                    }
-                    currentLine = []
-                }
-            } else if code == ASCII.Code.lf {
-
-                i += 1
-
-                if i < codeArray.count
-                    && (codeArray[i] == ASCII.Code.space || codeArray[i] == ASCII.Code.htab)
-                {
-                    currentLine.append(ASCII.Code.space)
-                    i += 1
-                } else {
-                    if !currentLine.isEmpty {
-                        if let colonIdx = currentLine.firstIndex(of: ASCII.Code.colon) {
-                            let nameCodes = trimWhitespace(Array(currentLine[..<colonIdx]))
-                            let valueCodes = trimWhitespace(Array(currentLine[(colonIdx + 1)...]))
-                            headers.append((nameCodes: nameCodes, valueCodes: valueCodes))
-                        }
-                    }
-                    currentLine = []
+                    closeLine()
                 }
             } else {
                 currentLine.append(code)
-                i += 1
             }
         }
-
-        if !currentLine.isEmpty {
-            if let colonIdx = currentLine.firstIndex(of: ASCII.Code.colon) {
-                let nameCodes = trimWhitespace(Array(currentLine[..<colonIdx]))
-                let valueCodes = trimWhitespace(Array(currentLine[(colonIdx + 1)...]))
-                headers.append((nameCodes: nameCodes, valueCodes: valueCodes))
-            }
-        }
+        closeLine()
 
         var date: IETF.RFC.`2822`.Timestamp?
         var from: [IETF.RFC.`2822`.Mailbox] = []
@@ -525,7 +460,7 @@ extension IETF.RFC.`2822`.Fields: ASCII.Parseable {
         func closeResentBlock() throws(Error) {
             guard !resentLines.isEmpty else { return }
             do throws(IETF.RFC.`2822`.Message.ResentBlock.Error) {
-                resentFields.append(try IETF.RFC.`2822`.Message.ResentBlock(ascii: resentLines.map({ $0.byte })))
+                resentFields.append(try IETF.RFC.`2822`.Message.ResentBlock(ascii: resentLines.lazy.map(\.byte)))
             } catch {
                 throw Error.invalidResentBlock(error)
             }
@@ -533,13 +468,11 @@ extension IETF.RFC.`2822`.Fields: ASCII.Parseable {
             resentNamesInBlock = []
         }
 
-        for (nameCodes, valueCodes) in headers {
-            let valueBytes = valueCodes.map({ $0.byte })
-            let fieldName = String(ascii: nameCodes).lowercased()
+        for (fieldName, valueCodes) in headers {
+            let valueBytes = valueCodes.lazy.map(\.byte)
 
-            if awaitingReceived && fieldName != "received"
-                && (fieldName == "return-path" || resentFieldNames[fieldName] != nil
-                    || originationFieldNames.contains(fieldName))
+            if awaitingReceived
+                && (resentFieldNames[fieldName] != nil || originationFieldNames.contains(fieldName))
             {
                 throw Error.misplacedField("Return-Path")
             }
@@ -548,7 +481,6 @@ extension IETF.RFC.`2822`.Fields: ASCII.Parseable {
                 guard !inOrigination && returnPath == nil else {
                     throw Error.misplacedField("Return-Path")
                 }
-                try closeResentBlock()
                 do throws(IETF.RFC.`2822`.Message.Path.Error) {
                     returnPath = try IETF.RFC.`2822`.Message.Path(ascii: valueBytes)
                 } catch {
@@ -574,155 +506,62 @@ extension IETF.RFC.`2822`.Fields: ASCII.Parseable {
                 guard !inOrigination else { throw Error.misplacedField(resentFieldName) }
                 if resentNamesInBlock.contains(fieldName) { try closeResentBlock() }
                 resentNamesInBlock.insert(fieldName)
-                resentLines.append(contentsOf: nameCodes)
+                resentLines.append(contentsOf: IETF.RFC.`2822`.codes(resentFieldName))
                 resentLines.append(ASCII.Code.colon)
-                resentLines.append(ASCII.Code.space)
                 resentLines.append(contentsOf: valueCodes)
-                resentLines.append(ASCII.Code.cr)
                 resentLines.append(ASCII.Code.lf)
                 continue
             }
 
-            if originationFieldNames.contains(fieldName) {
-                try closeResentBlock()
-                inOrigination = true
-            }
+            if originationFieldNames.contains(fieldName) { inOrigination = true }
 
-            if codesEqualCaseInsensitive(nameCodes, "date") {
+            switch fieldName {
+            case "date":
                 do throws(IETF.RFC.`2822`.Timestamp.Error) {
                     date = try IETF.RFC.`2822`.Timestamp(ascii: valueBytes)
                 } catch {
-                    throw Error.invalidFieldFormat(
-                        "Date",
-                        String(ascii: valueCodes)
-                    )
+                    throw Error.invalidFieldFormat("Date", String(ascii: valueCodes))
                 }
-            } else if codesEqualCaseInsensitive(nameCodes, "from") {
 
-                let parts = splitCodes(valueCodes, separator: ASCII.Code.comma)
-                for part in parts {
-                    let trimmed = trimWhitespace(part)
-                    if !trimmed.isEmpty {
-                        do throws(IETF.RFC.`2822`.Mailbox.Error) {
-                            let mailbox = try IETF.RFC.`2822`.Mailbox(ascii: trimmed.map({ $0.byte }))
-                            from.append(mailbox)
-                        } catch {
-                            throw Error.invalidMailbox(error)
-                        }
-                    }
+            case "from":
+                do throws(IETF.RFC.`2822`.Mailbox.Error) {
+                    from += try IETF.RFC.`2822`.Mailbox.list(valueCodes[...])
+                } catch {
+                    throw Error.invalidMailbox(error)
                 }
-            } else if codesEqualCaseInsensitive(nameCodes, "sender") {
+
+            case "sender":
                 do throws(IETF.RFC.`2822`.Mailbox.Error) {
                     sender = try IETF.RFC.`2822`.Mailbox(ascii: valueBytes)
                 } catch {
                     throw Error.invalidMailbox(error)
                 }
-            } else if codesEqualCaseInsensitive(nameCodes, "reply-to") {
-                var addresses: [IETF.RFC.`2822`.Address] = []
-                let parts = splitCodes(valueCodes, separator: ASCII.Code.comma)
-                for part in parts {
-                    let trimmed = trimWhitespace(part)
-                    if !trimmed.isEmpty {
-                        do throws(IETF.RFC.`2822`.Address.Error) {
-                            let address = try IETF.RFC.`2822`.Address(ascii: trimmed.map({ $0.byte }))
-                            addresses.append(address)
-                        } catch {
-                            throw Error.invalidAddress(error)
-                        }
-                    }
-                }
-                replyTo = addresses.isEmpty ? nil : addresses
-            } else if codesEqualCaseInsensitive(nameCodes, "to") {
-                var addresses: [IETF.RFC.`2822`.Address] = []
-                let parts = splitCodes(valueCodes, separator: ASCII.Code.comma)
-                for part in parts {
-                    let trimmed = trimWhitespace(part)
-                    if !trimmed.isEmpty {
-                        do throws(IETF.RFC.`2822`.Address.Error) {
-                            let address = try IETF.RFC.`2822`.Address(ascii: trimmed.map({ $0.byte }))
-                            addresses.append(address)
-                        } catch {
-                            throw Error.invalidAddress(error)
-                        }
-                    }
-                }
-                to = addresses.isEmpty ? nil : addresses
-            } else if codesEqualCaseInsensitive(nameCodes, "cc") {
-                var addresses: [IETF.RFC.`2822`.Address] = []
-                let parts = splitCodes(valueCodes, separator: ASCII.Code.comma)
-                for part in parts {
-                    let trimmed = trimWhitespace(part)
-                    if !trimmed.isEmpty {
-                        do throws(IETF.RFC.`2822`.Address.Error) {
-                            let address = try IETF.RFC.`2822`.Address(ascii: trimmed.map({ $0.byte }))
-                            addresses.append(address)
-                        } catch {
-                            throw Error.invalidAddress(error)
-                        }
-                    }
-                }
-                cc = addresses.isEmpty ? nil : addresses
-            } else if codesEqualCaseInsensitive(nameCodes, "bcc") {
-                var addresses: [IETF.RFC.`2822`.Address] = []
-                let parts = splitCodes(valueCodes, separator: ASCII.Code.comma)
-                for part in parts {
-                    let trimmed = trimWhitespace(part)
-                    if !trimmed.isEmpty {
-                        do throws(IETF.RFC.`2822`.Address.Error) {
-                            let address = try IETF.RFC.`2822`.Address(ascii: trimmed.map({ $0.byte }))
-                            addresses.append(address)
-                        } catch {
-                            throw Error.invalidAddress(error)
-                        }
-                    }
-                }
-                bcc = addresses.isEmpty ? nil : addresses
-            } else if codesEqualCaseInsensitive(nameCodes, "message-id") {
+
+            case "reply-to": replyTo = try addresses(valueCodes[...])
+            case "to": to = try addresses(valueCodes[...])
+            case "cc": cc = try addresses(valueCodes[...])
+            case "bcc": bcc = try addresses(valueCodes[...])
+
+            case "message-id":
                 do throws(IETF.RFC.`2822`.Message.ID.Error) {
                     messageID = try IETF.RFC.`2822`.Message.ID(ascii: valueBytes)
                 } catch {
                     throw Error.invalidMessageID(error)
                 }
-            } else if codesEqualCaseInsensitive(nameCodes, "in-reply-to") {
-                var ids: [IETF.RFC.`2822`.Message.ID] = []
 
-                let parts = splitCodes(valueCodes, separator: ASCII.Code.space)
-                for part in parts {
-                    let trimmed = trimWhitespace(part)
-                    if !trimmed.isEmpty && trimmed.first == ASCII.Code.lessThanSign {
-                        do throws(IETF.RFC.`2822`.Message.ID.Error) {
-                            let id = try IETF.RFC.`2822`.Message.ID(ascii: trimmed.map({ $0.byte }))
-                            ids.append(id)
-                        } catch {
-                            throw Error.invalidMessageID(error)
-                        }
-                    }
+            case "in-reply-to": inReplyTo = try identifiers(valueCodes[...])
+            case "references": references = try identifiers(valueCodes[...])
+            case "subject": subject = String(ascii: valueCodes)
+            case "comments": comments = String(ascii: valueCodes)
+
+            case "keywords":
+                keywords = IETF.RFC.`2822`.split(valueCodes[...], at: ASCII.Code.comma).map {
+                    String(ascii: IETF.RFC.`2822`.trimmed($0))
                 }
-                inReplyTo = ids.isEmpty ? nil : ids
-            } else if codesEqualCaseInsensitive(nameCodes, "references") {
-                var ids: [IETF.RFC.`2822`.Message.ID] = []
-                let parts = splitCodes(valueCodes, separator: ASCII.Code.space)
-                for part in parts {
-                    let trimmed = trimWhitespace(part)
-                    if !trimmed.isEmpty && trimmed.first == ASCII.Code.lessThanSign {
-                        do throws(IETF.RFC.`2822`.Message.ID.Error) {
-                            let id = try IETF.RFC.`2822`.Message.ID(ascii: trimmed.map({ $0.byte }))
-                            ids.append(id)
-                        } catch {
-                            throw Error.invalidMessageID(error)
-                        }
-                    }
-                }
-                references = ids.isEmpty ? nil : ids
-            } else if codesEqualCaseInsensitive(nameCodes, "subject") {
-                subject = String(ascii: valueCodes)
-            } else if codesEqualCaseInsensitive(nameCodes, "comments") {
-                comments = String(ascii: valueCodes)
-            } else if codesEqualCaseInsensitive(nameCodes, "keywords") {
-                let parts = splitCodes(valueCodes, separator: ASCII.Code.comma)
-                keywords = parts.map { String(ascii: trimWhitespace($0)) }
+
+            default:
+                break
             }
-
         }
 
         try closeResentBlock()

@@ -16,82 +16,28 @@ extension IETF.RFC.`2822`.Mailbox.Parse: Parsing {
 
     @inlinable
     public func parse(_ input: inout Input) throws(Failure) -> Output {
-        guard input.startIndex < input.endIndex else { throw .empty }
+        guard !input.isEmpty else { throw .empty }
 
-        var openAngle: Input.Index? = nil
-        var idx = input.startIndex
-        while idx < input.endIndex {
-            if input[idx] == 0x3C {
-                openAngle = idx
-                break
-            }
-            input.formIndex(after: &idx)
-        }
-
-        guard let open = openAngle else {
-
-            var atIndex: Input.Index? = nil
-            var endIdx = input.startIndex
-            while endIdx < input.endIndex {
-                let byte = input[endIdx]
-                if byte == 0x40 { atIndex = endIdx }
-
-                if byte == 0x2C || byte == 0x0D || byte == 0x0A { break }
-                input.formIndex(after: &endIdx)
-            }
-
-            guard let at = atIndex else { throw .missingAtSign }
-            guard at > input.startIndex else { throw .emptyLocalPart }
-            let afterAt = input.index(after: at)
-            guard afterAt < endIdx else { throw .emptyDomain }
-
-            let localPart = input[input.startIndex..<at]
-            let domain = input[afterAt..<endIdx]
-
-            input = input[endIdx...]
-            return Output(displayName: nil, localPart: localPart, domain: domain)
-        }
-
+        var rest = input
+        let name = rest.removePrefix { $0 != 0x3C }
         let displayName: Input?
-        displayName =
-            if open > input.startIndex {
-                input[input.startIndex..<open]
-            } else {
-                nil
-            }
+        var domain: Input
 
-        let afterOpen = input.index(after: open)
-
-        var close: Input.Index? = nil
-        var scanIdx = afterOpen
-        while scanIdx < input.endIndex {
-            if input[scanIdx] == 0x3E {
-                close = scanIdx
-                break
-            }
-            input.formIndex(after: &scanIdx)
-        }
-        guard let closeIdx = close else { throw .unterminatedAngleBracket }
-
-        let addrSlice = input[afterOpen..<closeIdx]
-        var atIndex: Input.Index? = nil
-        var atScan = addrSlice.startIndex
-        while atScan < addrSlice.endIndex {
-            if addrSlice[atScan] == 0x40 {
-                atIndex = atScan
-            }
-            addrSlice.formIndex(after: &atScan)
+        if rest.removeFirst(ifEqual: 0x3C) {
+            displayName = name.isEmpty ? nil : name
+            domain = rest.removePrefix { $0 != 0x3E }
+            guard rest.removeFirst(ifEqual: 0x3E) else { throw .unterminatedAngleBracket }
+        } else {
+            displayName = nil
+            rest = input
+            domain = rest.removePrefix { $0 != 0x2C && $0 != 0x0D && $0 != 0x0A }
         }
 
-        guard let at = atIndex else { throw .missingAtSign }
-        guard at > addrSlice.startIndex else { throw .emptyLocalPart }
-        let afterAt = addrSlice.index(after: at)
-        guard afterAt < addrSlice.endIndex else { throw .emptyDomain }
+        guard let localPart = domain.removePrefix(beforeLast: 0x40) else { throw .missingAtSign }
+        guard !localPart.isEmpty else { throw .emptyLocalPart }
+        guard domain.removeFirst(ifEqual: 0x40), !domain.isEmpty else { throw .emptyDomain }
 
-        let localPart = addrSlice[addrSlice.startIndex..<at]
-        let domain = addrSlice[afterAt..<addrSlice.endIndex]
-
-        input = input[input.index(after: closeIdx)...]
+        input = rest
         return Output(displayName: displayName, localPart: localPart, domain: domain)
     }
 }

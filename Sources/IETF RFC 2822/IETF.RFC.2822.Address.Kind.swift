@@ -12,36 +12,23 @@ extension IETF.RFC.`2822`.Address {
             case group
         }
 
-        private enum PayloadKeys: String, CodingKey {
-            case _0
-            case _1
+        fileprivate struct Lone {
+            let mailbox: IETF.RFC.`2822`.Mailbox
+        }
+
+        fileprivate struct Group {
+            let displayName: String
+            let members: [IETF.RFC.`2822`.Mailbox]
         }
 
         public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             if container.contains(.mailbox) {
-                let payload = try container.nestedContainer(
-                    keyedBy: PayloadKeys.self,
-                    forKey: .mailbox
-                )
-                let mailbox = try payload.decode(IETF.RFC.`2822`.Mailbox.self, forKey: ._0)
-                self = .mailbox(mailbox)
-            } else if container.contains(.group) {
-                let payload = try container.nestedContainer(
-                    keyedBy: PayloadKeys.self,
-                    forKey: .group
-                )
-                let displayName = try payload.decode(String.self, forKey: ._0)
-                let members = try payload.decode([IETF.RFC.`2822`.Mailbox].self, forKey: ._1)
-                try IETF.RFC.`2822`.Mailbox.validateDisplayName(displayName)
-                self = .group(displayName, members)
+                self = .mailbox(try container.decode(Lone.self, forKey: .mailbox).mailbox)
             } else {
-                throw DecodingError.dataCorrupted(
-                    DecodingError.Context(
-                        codingPath: container.codingPath,
-                        debugDescription: "Expected a 'mailbox' or 'group' key"
-                    )
-                )
+                let group = try container.decode(Group.self, forKey: .group)
+                try IETF.RFC.`2822`.Mailbox.validateDisplayName(group.displayName)
+                self = .group(group.displayName, group.members)
             }
         }
     }
@@ -49,4 +36,19 @@ extension IETF.RFC.`2822`.Address {
 
 #if !hasFeature(Embedded)
     extension IETF.RFC.`2822`.Address.Kind: Codable {}
+#endif
+
+#if !hasFeature(Embedded)
+    extension IETF.RFC.`2822`.Address.Kind.Lone: Decodable {
+        private enum CodingKeys: String, CodingKey {
+            case mailbox = "_0"
+        }
+    }
+
+    extension IETF.RFC.`2822`.Address.Kind.Group: Decodable {
+        private enum CodingKeys: String, CodingKey {
+            case displayName = "_0"
+            case members = "_1"
+        }
+    }
 #endif

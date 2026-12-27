@@ -26,7 +26,7 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Serializable, Binary.Serializa
         _ received: IETF.RFC.`2822`.Message.Received,
         into buffer: inout Buffer
     ) where Buffer.Element == ASCII.Code {
-        buffer.reserveCapacity(buffer.count + 2 + IETF.RFC.`2822`.Timestamp.textCapacity)
+        buffer.reserve(additional: 2 + IETF.RFC.`2822`.Timestamp.textCapacity)
         for (index, token) in received.tokens.enumerated() {
             if index > 0 { buffer.append(ASCII.Code.space) }
             NameValuePair.serialize(token, into: &buffer)
@@ -40,7 +40,7 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Serializable, Binary.Serializa
         _ received: IETF.RFC.`2822`.Message.Received,
         into buffer: inout Buffer
     ) where Buffer.Element == Byte {
-        buffer.reserveCapacity(buffer.count + 2 + IETF.RFC.`2822`.Timestamp.textCapacity)
+        buffer.reserve(additional: 2 + IETF.RFC.`2822`.Timestamp.textCapacity)
         for (index, token) in received.tokens.enumerated() {
             if index > 0 { buffer.append(ASCII.Code.space.byte) }
             NameValuePair.serialize(token, into: &buffer)
@@ -52,14 +52,6 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Serializable, Binary.Serializa
 }
 
 extension IETF.RFC.`2822`.Message.Received: ASCII.Parseable {
-
-    private static func pair(name: String, value: String) throws(Error) -> NameValuePair {
-        do throws(NameValuePair.Error) {
-            return try NameValuePair(name: name, value: value)
-        } catch {
-            throw Error.invalidNameValuePair(error)
-        }
-    }
 
     public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
     where Bytes.Element == Byte {
@@ -76,66 +68,19 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Parseable {
             throw Error.missingSemicolon(String(decoding: bytes, as: UTF8.self))
         }
 
-        let timestampStart = codeArray.index(after: semicolonIndex)
-        guard timestampStart < codeArray.endIndex else {
-            throw Error.missingTimestamp(String(decoding: bytes, as: UTF8.self))
-        }
-
-        var timestampCodes = Array(codeArray[timestampStart...])
-
-        while !timestampCodes.isEmpty
-            && (timestampCodes.first == ASCII.Code.space || timestampCodes.first == ASCII.Code.htab)
-        {
-            timestampCodes.removeFirst()
-        }
-
+        let timestampCodes = IETF.RFC.`2822`.trimmed(codeArray[semicolonIndex...].dropFirst())
         guard !timestampCodes.isEmpty else {
             throw Error.missingTimestamp(String(decoding: bytes, as: UTF8.self))
         }
 
         let timestamp: IETF.RFC.`2822`.Timestamp
         do throws(IETF.RFC.`2822`.Timestamp.Error) {
-            timestamp = try IETF.RFC.`2822`.Timestamp(ascii: timestampCodes.map({ $0.byte }))
+            timestamp = try IETF.RFC.`2822`.Timestamp(ascii: timestampCodes.lazy.map(\.byte))
         } catch {
             throw Error.invalidTimestamp(error)
         }
 
-        let nameValCodes = Array(codeArray[..<semicolonIndex])
-        var tokens: [NameValuePair] = []
-
-        var currentName: String?
-        var currentToken: [ASCII.Code] = []
-
-        for code in nameValCodes {
-            if code == ASCII.Code.space || code == ASCII.Code.htab {
-                if !currentToken.isEmpty {
-                    let tokenString = String(ascii: currentToken)
-                    if let name = currentName {
-                        tokens.append(
-                            try Self.pair(name: name, value: tokenString)
-                        )
-                        currentName = nil
-                    } else {
-                        currentName = tokenString
-                    }
-                    currentToken = []
-                }
-            } else {
-                currentToken.append(code)
-            }
-        }
-
-        if !currentToken.isEmpty {
-            let tokenString = String(ascii: currentToken)
-            if let name = currentName {
-                tokens.append(try Self.pair(name: name, value: tokenString))
-            } else if !tokenString.isEmpty {
-
-                tokens.append(try Self.pair(name: tokenString, value: ""))
-            }
-        }
-
-        self.init(__unchecked: (), tokens: tokens, timestamp: timestamp)
+        self.init(__unchecked: (), tokens: NameValuePair.list(codeArray[..<semicolonIndex]), timestamp: timestamp)
     }
 }
 

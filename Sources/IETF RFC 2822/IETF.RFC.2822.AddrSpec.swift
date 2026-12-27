@@ -28,16 +28,6 @@ extension IETF.RFC.`2822` {
     }
 }
 
-extension IETF.RFC.`2822`.AddrSpec {
-
-    fileprivate static func preconditionInjectionSafe(localPart: String, domain: Domain) {
-        precondition(
-            !localPart.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A })
-                && !domain.value.utf8.contains(where: { $0 == 0x0D || $0 == 0x0A })
-        )
-    }
-}
-
 extension IETF.RFC.`2822`.AddrSpec: Hashable {
     public func hash(into hasher: inout Hasher) {
 
@@ -56,23 +46,17 @@ extension IETF.RFC.`2822`.AddrSpec: ASCII.Serializable, Binary.Serializable {
         _ addrSpec: IETF.RFC.`2822`.AddrSpec,
         into buffer: inout Buffer
     ) where Buffer.Element == ASCII.Code {
-        preconditionInjectionSafe(localPart: addrSpec.localPart, domain: addrSpec.domain)
-        buffer.reserveCapacity(
-            buffer.count + addrSpec.localPart.utf8.count + 1 + addrSpec.domain.value.utf8.count
-        )
-        for byte in addrSpec.localPart.utf8 { buffer.append(ASCII.Code(byte)) }
+        buffer.reserve(additional: addrSpec.localPart.utf8.count + 1 + addrSpec.domain.value.utf8.count)
+        for code in IETF.RFC.`2822`.codes(addrSpec.localPart) { buffer.append(code) }
         buffer.append(ASCII.Code.commercialAt)
-        for byte in addrSpec.domain.value.utf8 { buffer.append(ASCII.Code(byte)) }
+        for code in IETF.RFC.`2822`.codes(addrSpec.domain.value) { buffer.append(code) }
     }
 
     public static func serialize<Buffer: RangeReplaceableCollection>(
         _ addrSpec: IETF.RFC.`2822`.AddrSpec,
         into buffer: inout Buffer
     ) where Buffer.Element == Byte {
-        preconditionInjectionSafe(localPart: addrSpec.localPart, domain: addrSpec.domain)
-        buffer.reserveCapacity(
-            buffer.count + addrSpec.localPart.utf8.count + 1 + addrSpec.domain.value.utf8.count
-        )
+        buffer.reserve(additional: addrSpec.localPart.utf8.count + 1 + addrSpec.domain.value.utf8.count)
         for byte in addrSpec.localPart.utf8 { buffer.append(Byte(byte)) }
         buffer.append(ASCII.Code.commercialAt.byte)
         for byte in addrSpec.domain.value.utf8 { buffer.append(Byte(byte)) }
@@ -85,29 +69,14 @@ extension IETF.RFC.`2822`.AddrSpec: ASCII.Parseable {
     where Bytes.Element == Byte {
         guard !bytes.isEmpty else { throw Error.empty }
 
-        var atIndex: Bytes.Index?
-        for index in bytes.indices where bytes[index] == ASCII.Code.commercialAt.byte {
-            atIndex = index
+        let text = String(decoding: bytes, as: UTF8.self)
+        guard let at = text.utf8.lastIndex(of: ASCII.Code.commercialAt.underlying) else {
+            throw Error.missingAtSign(text)
         }
 
-        guard let at = atIndex else {
-            throw Error.missingAtSign(String(decoding: bytes, as: UTF8.self))
-        }
-
-        let localPartBytes = bytes[..<at]
-        let domainBytes = bytes[bytes.index(after: at)...]
-
-        guard !localPartBytes.isEmpty else {
-            throw Error.invalidLocalPart("")
-        }
-
-        guard !domainBytes.isEmpty else {
-            throw Error.invalidDomain("")
-        }
-
-        let localPart = String(decoding: localPartBytes, as: UTF8.self)
+        let localPart = String(Substring(text.utf8[..<at]))
         try Self.validate(localPart: localPart)
-        let domain = try Domain(String(decoding: domainBytes, as: UTF8.self))
+        let domain = try Domain(String(Substring(text.utf8[at...].dropFirst())))
         self.init(__unchecked: (), localPart: localPart, domain: domain)
     }
 }
@@ -115,112 +84,41 @@ extension IETF.RFC.`2822`.AddrSpec: ASCII.Parseable {
 extension IETF.RFC.`2822`.AddrSpec {
 
     private static func validate(localPart: String) throws(Error) {
-        guard !localPart.isEmpty else {
-            throw Error.invalidLocalPart("")
-        }
-        let localCodes: [ASCII.Code]
-        do throws(ASCII.Code.Error) {
-            localCodes = try [Byte](utf8: localPart).map { byte throws(ASCII.Code.Error) in try ASCII.Code(byte) }
-        } catch {
-            throw Error.invalidLocalPart(localPart)
-        }
-        try validateLocalPart(localCodes)
+        guard localPart.utf8.allSatisfy({ $0 < 0x80 }) else { throw Error.invalidLocalPart(localPart) }
+        let codes = IETF.RFC.`2822`.codes(localPart)
+        guard isQuotedString(codes) || isDotAtom(codes) else { throw Error.invalidLocalPart(localPart) }
     }
 
-    private static func validateLocalPart<Codes: Swift::Collection>(
-        _ codes: Codes
-    ) throws(Error) where Codes.Element == ASCII.Code {
-        guard let firstCode = codes.first else {
-            throw Error.invalidLocalPart("")
-        }
-
-        var lastCode = firstCode
-        for code in codes { lastCode = code }
-
-        if firstCode == ASCII.Code.quotationMark && lastCode == ASCII.Code.quotationMark {
-
-            try validateQuotedString(codes, for: .localPart)
-        } else {
-
-            try validateDotAtom(codes, for: .localPart)
-        }
-    }
-
-    static func validateDotAtom<Codes: Swift::Collection>(
-        _ codes: Codes,
-        for part: Part
-    ) throws(Error) where Codes.Element == ASCII.Code {
-        guard let firstCode = codes.first else {
-            throw errorFor(part, String(ascii: codes))
-        }
-
-        var lastCode = firstCode
-        for code in codes { lastCode = code }
-
-        guard firstCode != ASCII.Code.period && lastCode != ASCII.Code.period else {
-            throw errorFor(part, String(ascii: codes))
-        }
-
-        var previousCode: ASCII.Code = ASCII.Code(0)
+    static func isDotAtom<Codes: BidirectionalCollection<ASCII.Code>>(_ codes: Codes) -> Bool {
+        var previous = ASCII.Code.period
         for code in codes {
-
-            if code == ASCII.Code.period && previousCode == ASCII.Code.period {
-                throw errorFor(part, String(ascii: codes))
+            guard code == ASCII.Code.period ? previous != ASCII.Code.period : IETF.RFC.`2822`.isAtext(code) else {
+                return false
             }
-            previousCode = code
-
-            if code == ASCII.Code.period { continue }
-
-            guard IETF.RFC.`2822`.isAtext(code) else {
-                throw errorFor(part, String(ascii: codes))
-            }
+            previous = code
         }
+        return previous != ASCII.Code.period
     }
 
-    private static func validateQuotedString<Codes: Swift::Collection>(
-        _ codes: Codes,
-        for part: Part
-    ) throws(Error) where Codes.Element == ASCII.Code {
+    private static func isQuotedString<Codes: BidirectionalCollection<ASCII.Code>>(_ codes: Codes) -> Bool {
+        guard codes.count >= 2, codes.first == ASCII.Code.quotationMark, codes.last == ASCII.Code.quotationMark else {
+            return false
+        }
         var isEscaped = false
-        var isFirst = true
-        var codeCount = 0
-        let totalCount = codes.count
-
-        for code in codes {
-            codeCount += 1
-
-            if isFirst {
-                isFirst = false
-                continue
-            }
-            if codeCount == totalCount { continue }
-
+        for code in codes.dropFirst().dropLast() {
             if isEscaped {
+                guard IETF.RFC.`2822`.isText(code) else { return false }
                 isEscaped = false
             } else if code == ASCII.Code.reverseSolidus {
                 isEscaped = true
             } else {
-
-                let isValidQText =
-                    (code >= 1 && code <= 8) || code == 11 || code == 12
-                    || (code >= 14 && code <= 31) || code == 33 || (code >= 35 && code <= 91)
-                    || (code >= 93 && code <= 126)
-                guard isValidQText else {
-                    throw errorFor(part, String(ascii: codes))
-                }
+                let isQText =
+                    IETF.RFC.`2822`.isText(code) && !IETF.RFC.`2822`.isBlank(code)
+                    && code != ASCII.Code.quotationMark && code != ASCII.Code.del
+                guard isQText else { return false }
             }
         }
-
-        if isEscaped {
-            throw errorFor(part, String(ascii: codes))
-        }
-    }
-
-    private static func errorFor(_ part: Part, _ value: String) -> IETF.RFC.`2822`.AddrSpec.Error {
-        switch part {
-        case .localPart: return Error.invalidLocalPart(value)
-        case .domain: return Error.invalidDomain(value)
-        }
+        return !isEscaped
     }
 }
 
@@ -240,8 +138,7 @@ extension IETF.RFC.`2822`.AddrSpec: Swift::RawRepresentable {
 extension IETF.RFC.`2822`.AddrSpec: CustomStringConvertible {
 
     public var description: String {
-        Self.preconditionInjectionSafe(localPart: localPart, domain: domain)
-        return "\(localPart)@\(domain.value)"
+        "\(localPart)@\(domain.value)"
     }
 }
 

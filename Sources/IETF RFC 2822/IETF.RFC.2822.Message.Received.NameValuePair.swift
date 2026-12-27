@@ -28,11 +28,11 @@ extension IETF.RFC.`2822`.Message.Received.NameValuePair: ASCII.Serializable, Bi
         _ pair: IETF.RFC.`2822`.Message.Received.NameValuePair,
         into buffer: inout Buffer
     ) where Buffer.Element == ASCII.Code {
-        buffer.reserveCapacity(pair.name.count + 1 + pair.value.count)
-        for byte in pair.name.utf8 { buffer.append(ASCII.Code(byte)) }
+        buffer.reserve(additional: pair.name.utf8.count + 1 + pair.value.utf8.count)
+        for code in IETF.RFC.`2822`.codes(pair.name) { buffer.append(code) }
         if !pair.value.isEmpty {
             buffer.append(ASCII.Code.space)
-            for byte in pair.value.utf8 { buffer.append(ASCII.Code(byte)) }
+            for code in IETF.RFC.`2822`.codes(pair.value) { buffer.append(code) }
         }
     }
 
@@ -40,7 +40,7 @@ extension IETF.RFC.`2822`.Message.Received.NameValuePair: ASCII.Serializable, Bi
         _ pair: IETF.RFC.`2822`.Message.Received.NameValuePair,
         into buffer: inout Buffer
     ) where Buffer.Element == Byte {
-        buffer.reserveCapacity(pair.name.count + 1 + pair.value.count)
+        buffer.reserve(additional: pair.name.utf8.count + 1 + pair.value.utf8.count)
         for byte in pair.name.utf8 { buffer.append(Byte(byte)) }
         if !pair.value.isEmpty {
             buffer.append(ASCII.Code.space.byte)
@@ -55,63 +55,39 @@ extension IETF.RFC.`2822`.Message.Received.NameValuePair: ASCII.Parseable {
     where Bytes.Element == Byte {
         guard !bytes.isEmpty else { throw Error.empty }
 
-        var codeArray: [ASCII.Code]
+        let codeArray: [ASCII.Code]
         do throws(ASCII.Code.Error) {
             codeArray = try bytes.map { byte throws(ASCII.Code.Error) in try ASCII.Code(byte) }
         } catch {
             throw Error.invalidName(String(decoding: bytes, as: UTF8.self))
         }
 
-        while !codeArray.isEmpty
-            && (codeArray.first == ASCII.Code.space || codeArray.first == ASCII.Code.htab)
-        {
-            codeArray.removeFirst()
-        }
-        while !codeArray.isEmpty
-            && (codeArray.last == ASCII.Code.space || codeArray.last == ASCII.Code.htab)
-        {
-            codeArray.removeLast()
-        }
+        let codes = IETF.RFC.`2822`.trimmed(codeArray[...])
+        guard !codes.isEmpty else { throw Error.empty }
 
-        guard !codeArray.isEmpty else { throw Error.empty }
+        let name = codes.prefix { !IETF.RFC.`2822`.isBlank($0) }
+        let value = codes.dropFirst(name.count).drop(while: IETF.RFC.`2822`.isBlank)
 
-        var nameEndIndex: Int?
-        for (index, code) in codeArray.enumerated() {
-            if code == ASCII.Code.space || code == ASCII.Code.htab {
-                nameEndIndex = index
-                break
+        self.init(__unchecked: (), name: String(ascii: name), value: String(ascii: value))
+    }
+}
+
+extension IETF.RFC.`2822`.Message.Received.NameValuePair {
+
+    static func list(_ codes: ArraySlice<ASCII.Code>) -> [Self] {
+        var pairs: [Self] = []
+        var name: String?
+        for word in codes.split(whereSeparator: IETF.RFC.`2822`.isBlank) {
+            let text = String(ascii: word)
+            if let pending = name {
+                pairs.append(Self(__unchecked: (), name: pending, value: text))
+                name = nil
+            } else {
+                name = text
             }
         }
-
-        let name: String
-        let value: String
-
-        if let endIndex = nameEndIndex {
-            name = String(ascii: codeArray[..<endIndex])
-
-            var valueStart = endIndex
-            while valueStart < codeArray.count
-                && (codeArray[valueStart] == ASCII.Code.space
-                    || codeArray[valueStart] == ASCII.Code.htab)
-            {
-                valueStart += 1
-            }
-
-            value =
-                if valueStart < codeArray.count {
-                    String(ascii: codeArray[valueStart...])
-                } else {
-                    ""
-                }
-        } else {
-
-            name = String(ascii: codeArray)
-            value = ""
-        }
-
-        guard !name.isEmpty else { throw Error.empty }
-
-        self.init(__unchecked: (), name: name, value: value)
+        if let name { pairs.append(Self(__unchecked: (), name: name, value: "")) }
+        return pairs
     }
 }
 

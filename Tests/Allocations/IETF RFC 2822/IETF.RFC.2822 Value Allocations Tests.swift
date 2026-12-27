@@ -29,7 +29,7 @@
         static let addrSpec = IETF.RFC.`2822`.AddrSpec(rawValue: "a@example.com")!
         static let mailbox = IETF.RFC.`2822`.Mailbox(rawValue: "a@example.com")!
         static let address = made { try IETF.RFC.`2822`.Address(.mailbox(mailbox)) }
-        static let timestamp = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0)
+        static let timestamp = made { try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0) }
         static let messageID = made { try IETF.RFC.`2822`.Message.ID(idLeft: "a", idRight: "example.com") }
         static let pair = made { try IETF.RFC.`2822`.Message.Received.NameValuePair(name: "by", value: "example.com") }
         static let received = IETF.RFC.`2822`.Message.Received(tokens: [pair], timestamp: timestamp)

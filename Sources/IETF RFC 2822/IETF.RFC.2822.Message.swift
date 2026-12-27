@@ -41,8 +41,6 @@ extension IETF.RFC.`2822`.Message: Binary.Serializable {
 
             buffer.append(ASCII.Code.cr.byte)
             buffer.append(ASCII.Code.lf.byte)
-            buffer.append(ASCII.Code.cr.byte)
-            buffer.append(ASCII.Code.lf.byte)
             IETF.RFC.`2822`.Message.Body.serialize(body, into: &buffer)
         }
     }
@@ -50,50 +48,26 @@ extension IETF.RFC.`2822`.Message: Binary.Serializable {
 
 extension IETF.RFC.`2822`.Message {
 
+    private static func split(_ bytes: [Byte], at separator: [Byte]) -> (head: ArraySlice<Byte>, tail: ArraySlice<Byte>)? {
+        var rest = bytes[...]
+        while !rest.isEmpty {
+            if rest.starts(with: separator) {
+                return (bytes.dropLast(rest.count), rest.dropFirst(separator.count))
+            }
+            rest = rest.dropFirst()
+        }
+        return nil
+    }
+
     public init<Bytes: Swift::Collection>(binary bytes: Bytes) throws(Error)
     where Bytes.Element == Byte {
         guard !bytes.isEmpty else { throw Error.empty }
 
         let byteArray = [Byte](bytes)
-        let codeArray = byteArray.map { byte -> ASCII.Code in
-            do throws(ASCII.Code.Error) {
-                return try ASCII.Code(byte)
-            } catch {
-
-                return ASCII.Code.zero
-            }
-        }
-
-        var headerEndIndex: Int?
-        var bodyStartIndex: Int?
-
-        let blankLineCRLF: [ASCII.Code] = [.cr, .lf, .cr, .lf]
-        let blankLineLF: [ASCII.Code] = [.lf, .lf]
-
-        if let start = codeArray.indices.first(where: { codeArray[$0...].starts(with: blankLineCRLF) }) {
-            headerEndIndex = start
-            bodyStartIndex = start + blankLineCRLF.count
-        } else if let start = codeArray.indices.first(where: { codeArray[$0...].starts(with: blankLineLF) }) {
-            headerEndIndex = start
-            bodyStartIndex = start + blankLineLF.count
-        }
-
-        let fieldsBytes: [Byte]
-        let bodyBytes: [Byte]?
-
-        if let headerEnd = headerEndIndex, let bodyStart = bodyStartIndex {
-            fieldsBytes = Array(byteArray[..<headerEnd])
-            bodyBytes =
-                if bodyStart < byteArray.count {
-                    Array(byteArray[bodyStart...])
-                } else {
-                    nil
-                }
-        } else {
-
-            fieldsBytes = byteArray
-            bodyBytes = nil
-        }
+        let (fieldsBytes, bodyBytes) =
+            Self.split(byteArray, at: [ASCII.Code.cr.byte, ASCII.Code.lf.byte, ASCII.Code.cr.byte, ASCII.Code.lf.byte])
+            ?? Self.split(byteArray, at: [ASCII.Code.lf.byte, ASCII.Code.lf.byte])
+            ?? (byteArray[...], [])
 
         let fields: IETF.RFC.`2822`.Fields
         do throws(IETF.RFC.`2822`.Fields.Error) {
@@ -102,11 +76,7 @@ extension IETF.RFC.`2822`.Message {
             throw Error.invalidFields(error)
         }
 
-        let body: Body? = bodyBytes.flatMap { bytes in
-            bytes.isEmpty ? nil : Body(bytes)
-        }
-
-        self.init(__unchecked: (), fields: fields, body: body)
+        self.init(__unchecked: (), fields: fields, body: bodyBytes.isEmpty ? nil : Body(Array(bodyBytes)))
     }
 }
 

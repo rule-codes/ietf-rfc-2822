@@ -20,6 +20,22 @@ extension IETF.RFC.`2822`.Timestamp.DayOfWeek {
     }
 }
 
+extension IETF.RFC.`2822`.Timestamp.DayOfWeek {
+
+    init?(letters: String) {
+        switch letters {
+        case "mon": self = .monday
+        case "tue": self = .tuesday
+        case "wed": self = .wednesday
+        case "thu": self = .thursday
+        case "fri": self = .friday
+        case "sat": self = .saturday
+        case "sun": self = .sunday
+        default: return nil
+        }
+    }
+}
+
 #if !hasFeature(Embedded)
     extension IETF.RFC.`2822`.Timestamp.DayOfWeek: Codable {}
 #endif

@@ -4,15 +4,11 @@
     import IETF_RFC_2822
     import Testing
 
-    private enum Input {
-        // WHY: built once and never mutated, so the counted calls only read it.
-        nonisolated(unsafe) static let byte: [Byte] = [Byte(bitPattern: 1)]
-    }
-
     extension Allocations {
         @Test
         func `AddrSpec.init(ascii:) of a one-character input`() {
-            Self.record("IETF.RFC.`2822`.AddrSpec.init(ascii:)", expected: 4) { do { Benchmark.consume(try IETF.RFC.`2822`.AddrSpec(ascii: Input.byte)) } catch {} }
+            let input = [Byte(bitPattern: 1)]
+            Self.record("IETF.RFC.`2822`.AddrSpec.init(ascii:)", expected: 4) { do { Benchmark.consume(try IETF.RFC.`2822`.AddrSpec(ascii: input)) } catch {} }
         }
 
         @Test
@@ -22,7 +18,8 @@
 
         @Test
         func `Address.init(ascii:) of a one-character input`() {
-            Self.record("IETF.RFC.`2822`.Address.init(ascii:)", expected: 8) { do { Benchmark.consume(try IETF.RFC.`2822`.Address(ascii: Input.byte)) } catch {} }
+            let input = [Byte(bitPattern: 1)]
+            Self.record("IETF.RFC.`2822`.Address.init(ascii:)", expected: 8) { do { Benchmark.consume(try IETF.RFC.`2822`.Address(ascii: input)) } catch {} }
         }
 
         @Test
@@ -32,7 +29,8 @@
 
         @Test
         func `Fields.init(ascii:) of a one-character input`() {
-            Self.record("IETF.RFC.`2822`.Fields.init(ascii:)", expected: 5) { do { Benchmark.consume(try IETF.RFC.`2822`.Fields(ascii: Input.byte)) } catch {} }
+            let input = [Byte(bitPattern: 1)]
+            Self.record("IETF.RFC.`2822`.Fields.init(ascii:)", expected: 5) { do { Benchmark.consume(try IETF.RFC.`2822`.Fields(ascii: input)) } catch {} }
         }
 
         @Test
@@ -42,7 +40,8 @@
 
         @Test
         func `Mailbox.init(ascii:) of a one-character input`() {
-            Self.record("IETF.RFC.`2822`.Mailbox.init(ascii:)", expected: 6) { do { Benchmark.consume(try IETF.RFC.`2822`.Mailbox(ascii: Input.byte)) } catch {} }
+            let input = [Byte(bitPattern: 1)]
+            Self.record("IETF.RFC.`2822`.Mailbox.init(ascii:)", expected: 6) { do { Benchmark.consume(try IETF.RFC.`2822`.Mailbox(ascii: input)) } catch {} }
         }
 
         @Test
@@ -52,7 +51,8 @@
 
         @Test
         func `Message.ID.init(ascii:) of a one-character input`() {
-            Self.record("IETF.RFC.`2822`.Message.ID.init(ascii:)", expected: 4) { do { Benchmark.consume(try IETF.RFC.`2822`.Message.ID(ascii: Input.byte)) } catch {} }
+            let input = [Byte(bitPattern: 1)]
+            Self.record("IETF.RFC.`2822`.Message.ID.init(ascii:)", expected: 4) { do { Benchmark.consume(try IETF.RFC.`2822`.Message.ID(ascii: input)) } catch {} }
         }
 
         @Test
@@ -62,7 +62,8 @@
 
         @Test
         func `Message.Path.init(ascii:) of a one-character input`() {
-            Self.record("IETF.RFC.`2822`.Message.Path.init(ascii:)", expected: 4) { do { Benchmark.consume(try IETF.RFC.`2822`.Message.Path(ascii: Input.byte)) } catch {} }
+            let input = [Byte(bitPattern: 1)]
+            Self.record("IETF.RFC.`2822`.Message.Path.init(ascii:)", expected: 4) { do { Benchmark.consume(try IETF.RFC.`2822`.Message.Path(ascii: input)) } catch {} }
         }
 
         @Test
@@ -72,8 +73,9 @@
 
         @Test
         func `Message.Received.NameValuePair.init(ascii:) of a one-character input`() {
+            let input = [Byte(bitPattern: 1)]
             Self.record("IETF.RFC.`2822`.Message.Received.NameValuePair.init(ascii:)", expected: 2) {
-                do { Benchmark.consume(try IETF.RFC.`2822`.Message.Received.NameValuePair(ascii: Input.byte)) } catch {}
+                do { Benchmark.consume(try IETF.RFC.`2822`.Message.Received.NameValuePair(ascii: input)) } catch {}
             }
         }
 
@@ -84,8 +86,9 @@
 
         @Test
         func `Message.Received.init(ascii:) of a one-character input`() {
+            let input = [Byte(bitPattern: 1)]
             Self.record("IETF.RFC.`2822`.Message.Received.init(ascii:)", expected: 4) {
-                do { Benchmark.consume(try IETF.RFC.`2822`.Message.Received(ascii: Input.byte)) } catch {}
+                do { Benchmark.consume(try IETF.RFC.`2822`.Message.Received(ascii: input)) } catch {}
             }
         }
 
@@ -96,8 +99,9 @@
 
         @Test
         func `Message.ResentBlock.init(ascii:) of a one-character input`() {
+            let input = [Byte(bitPattern: 1)]
             Self.record("IETF.RFC.`2822`.Message.ResentBlock.init(ascii:)", expected: 4) {
-                do { Benchmark.consume(try IETF.RFC.`2822`.Message.ResentBlock(ascii: Input.byte)) } catch {}
+                do { Benchmark.consume(try IETF.RFC.`2822`.Message.ResentBlock(ascii: input)) } catch {}
             }
         }
 
@@ -108,7 +112,8 @@
 
         @Test
         func `Message.init(binary:) of a one-character input`() {
-            Self.record("IETF.RFC.`2822`.Message.init(binary:)", expected: 5) { do { Benchmark.consume(try IETF.RFC.`2822`.Message(binary: Input.byte)) } catch {} }
+            let input = [Byte(bitPattern: 1)]
+            Self.record("IETF.RFC.`2822`.Message.init(binary:)", expected: 5) { do { Benchmark.consume(try IETF.RFC.`2822`.Message(binary: input)) } catch {} }
         }
 
         @Test
@@ -118,7 +123,8 @@
 
         @Test
         func `Timestamp.init(ascii:) of a one-character input`() {
-            Self.record("IETF.RFC.`2822`.Timestamp.init(ascii:)", expected: 4) { do { Benchmark.consume(try IETF.RFC.`2822`.Timestamp(ascii: Input.byte)) } catch {} }
+            let input = [Byte(bitPattern: 1)]
+            Self.record("IETF.RFC.`2822`.Timestamp.init(ascii:)", expected: 4) { do { Benchmark.consume(try IETF.RFC.`2822`.Timestamp(ascii: input)) } catch {} }
         }
 
         @Test

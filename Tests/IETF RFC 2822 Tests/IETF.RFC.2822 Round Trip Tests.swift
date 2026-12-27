@@ -116,7 +116,7 @@ struct `IETF.RFC.2822 Round Trip Tests` {
         let address = try IETF.RFC.`2822`.Address(ascii: [Byte](utf8: "a@example.com"))
         let id = try Message.ID(idLeft: "1", idRight: "example.com")
         let fields = try IETF.RFC.`2822`.Fields(ascii: [Byte](utf8: "Date: Mon, 1 Jan 2024 10:00:00 +0000\r\nFrom: a@example.com\r\n"))
-        let timestamp = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0)
+        let timestamp = try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: 0)
 
         #expect(String(addrSpec) == "a@example.com")
         #expect(String(mailbox) == "a@example.com")
@@ -168,14 +168,14 @@ struct `IETF.RFC.2822 Round Trip Tests` {
     }
 
     @Test
-    func `a time before the epoch falls on the day before`() {
-        let timestamp = IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: -1)
+    func `a time before the epoch falls on the day before`() throws {
+        let timestamp = try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: -1)
         #expect(timestamp.year == 1969)
         #expect(timestamp.month == .december)
         #expect(timestamp.day == 31)
         #expect(timestamp.dayOfWeek == .wednesday)
         #expect(timestamp.second == 59)
-        #expect(IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: -7 * 86_400).dayOfWeek == .thursday)
+        #expect(try IETF.RFC.`2822`.Timestamp(secondsSinceEpoch: -7 * 86_400).dayOfWeek == .thursday)
     }
 
     @Test
