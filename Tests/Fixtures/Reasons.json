@@ -1,30 +1,37 @@
 [
   {
     "place": "Sources/IETF RFC 2822/Collection.Slice.Protocol+IETF.RFC.2822.swift removePrefix call",
-    "digest": "a4da0855ac3d0402-ca4bc40493d62f33",
+    "digest": "a4da0855ac3d0402-b996e9a628956e13",
     "claim": "safe",
     "reason": "self[end] is read only after 'end < endIndex' in the same while condition, and end starts at startIndex and only moves forward by formIndex(after:).",
     "writer": 10022
   },
   {
     "place": "Sources/IETF RFC 2822/Collection.Slice.Protocol+IETF.RFC.2822.swift removePrefix call",
-    "digest": "4d9a6d08fe6a8359-ca4bc40493d62f33",
+    "digest": "4d9a6d08fe6a8359-b996e9a628956e13",
     "claim": "safe",
     "reason": "self[..<end]: end starts at startIndex and only moves by formIndex(after:) inside 'while end < endIndex', so it stays from startIndex to endIndex.",
     "writer": 10022
   },
   {
     "place": "Sources/IETF RFC 2822/Collection.Slice.Protocol+IETF.RFC.2822.swift removePrefix call",
-    "digest": "46ded520172ba391-ca4bc40493d62f33",
+    "digest": "46ded520172ba391-b996e9a628956e13",
     "claim": "safe",
     "reason": "self[end...]: end starts at startIndex and only moves by formIndex(after:) inside 'while end < endIndex', so it stays from startIndex to endIndex.",
     "writer": 10022
   },
   {
     "place": "Sources/IETF RFC 2822/IETF.RFC.2822.swift codes call",
-    "digest": "348edce969318db9-66e95299ef36a37c",
+    "digest": "348edce969318db9-638782381c6b7ed3",
     "claim": "safe",
     "reason": "Every text handed to codes(_:) is ASCII. The initializers of AddrSpec.Domain and Message.ID and AddrSpec.validate(localPart:) call it after 'utf8.allSatisfy { $0 < 0x80 }'. The serializers hand over stored text that those checks, Mailbox.validateDisplayName, NameValuePair.init or Fields.validateUnstructured let through, or that String(ascii:) made from codes, and else literals of this package: field names and the abbreviations of days and months.",
+    "writer": 10022
+  },
+  {
+    "place": "Sources/IETF RFC 2822/IETF.RFC.2822.Timestamp.swift IETF.RFC.`2822`.Timestamp.textCapacity result",
+    "digest": "c57c7a5883a21d37",
+    "claim": "unnoticeable",
+    "reason": "The number is only the capacity reserved before a timestamp is written. Another number changes how often the buffer grows, never a written octet.",
     "writer": 10022
   }
 ]
