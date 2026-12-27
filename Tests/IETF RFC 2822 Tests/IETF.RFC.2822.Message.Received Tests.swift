@@ -13,6 +13,8 @@ struct `IETF.RFC.2822.Message.Received Tests` {
         ("by a;", .missingTimestamp("by a;")),
         ("by a; \t", .missingTimestamp("by a; \t")),
         ("by a; x", .invalidTimestamp(.invalidFormat("x"))),
+        ("by a\r\nBcc:; 1 Jan 2024 10:00 +0000", .invalidNameValuePair(.invalidValue("a\r\nBcc:"))),
+        ("b\ry a; 1 Jan 2024 10:00 +0000", .invalidNameValuePair(.invalidName("b\ry"))),
     ]
 
     @Test(arguments: refused)

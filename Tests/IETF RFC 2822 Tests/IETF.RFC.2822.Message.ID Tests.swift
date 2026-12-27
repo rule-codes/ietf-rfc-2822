@@ -19,12 +19,22 @@ struct `IETF.RFC.2822.Message.ID Tests` {
         ("<a@[b>", .invalidIdRight("[b")),
         ("<\"\\\r\"@b>", .invalidIdLeft("\"\\\r\"")),
         (#"<"a\"@b>"#, .invalidIdLeft(#""a\""#)),
+        (#"<"a@b">"#, .missingAtSign(#"<"a@b">"#)),
+        (#"<"a"b@c>"#, .invalidIdLeft(#""a"b"#)),
     ]
 
     @Test(arguments: refused)
     func `text that is no message id is refused and named`(_ text: String, _ error: ID.Error) {
         #expect(throws: error) { try ID(ascii: [Byte](utf8: text)) }
         #expect(ID(rawValue: text) == nil)
+    }
+
+    @Test(arguments: [#""a@b""#, #""a\"@b""#, #""a\\""#])
+    func `an id with a quoted left side is read back from its own text`(_ left: String) throws {
+        let id = try ID(idLeft: left, idRight: "c")
+        let read = try ID(ascii: [Byte](utf8: id.description))
+        #expect(read == id)
+        #expect(read.idLeft == left)
     }
 
     private static func isTaken(left: String, right: String) -> Bool {

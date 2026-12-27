@@ -22,10 +22,10 @@
   },
   {
     "place": "Sources/IETF RFC 2822/IETF.RFC.2822.swift codes call",
-    "digest": "348edce969318db9-638782381c6b7ed3",
+    "digest": "348edce969318db9-f63e395b11b96d33",
     "claim": "safe",
     "reason": "Every text handed to codes(_:) is ASCII. The initializers of AddrSpec.Domain and Message.ID and AddrSpec.validate(localPart:) call it after 'utf8.allSatisfy { $0 < 0x80 }'. The serializers hand over stored text that those checks, Mailbox.validateDisplayName, NameValuePair.init or Fields.validateUnstructured let through, or that String(ascii:) made from codes, and else literals of this package: field names and the abbreviations of days and months.",
-    "writer": 10022
+    "writer": 10303
   },
   {
     "place": "Sources/IETF RFC 2822/IETF.RFC.2822.Timestamp.swift IETF.RFC.`2822`.Timestamp.textCapacity result",

@@ -142,12 +142,13 @@ extension IETF.RFC.`2822`.Message.ID: ASCII.Parseable {
 
         let content = codes.dropFirst().dropLast()
 
-        guard let atIndex = content.firstIndex(of: ASCII.Code.commercialAt) else {
+        let fromAtSign = Self.afterQuotedString(content).drop { $0 != ASCII.Code.commercialAt }
+        guard !fromAtSign.isEmpty else {
             throw Error.missingAtSign(String(decoding: bytes, as: UTF8.self))
         }
 
-        let idLeftCodes = content[..<atIndex]
-        let idRightCodes = content[atIndex...].dropFirst()
+        let idLeftCodes = content.dropLast(fromAtSign.count)
+        let idRightCodes = fromAtSign.dropFirst()
 
         try Self.validate(idLeft: idLeftCodes)
         try Self.validate(idRight: idRightCodes)
@@ -161,6 +162,16 @@ extension IETF.RFC.`2822`.Message.ID: ASCII.Parseable {
 }
 
 extension IETF.RFC.`2822`.Message.ID {
+
+    private static func afterQuotedString(_ codes: ArraySlice<ASCII.Code>) -> ArraySlice<ASCII.Code> {
+        guard codes.first == ASCII.Code.quotationMark else { return codes }
+        var rest = codes.dropFirst()
+        while let code = rest.popFirst() {
+            if code == ASCII.Code.quotationMark { return rest }
+            if code == ASCII.Code.reverseSolidus { rest = rest.dropFirst() }
+        }
+        return codes
+    }
 
     static func list(_ codes: ArraySlice<ASCII.Code>) throws(Error) -> [Self] {
         var ids: [Self] = []

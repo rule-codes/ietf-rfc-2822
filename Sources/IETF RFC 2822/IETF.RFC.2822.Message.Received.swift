@@ -80,7 +80,14 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Parseable {
             throw Error.invalidTimestamp(error)
         }
 
-        self.init(__unchecked: (), tokens: NameValuePair.list(codeArray[..<semicolonIndex]), timestamp: timestamp)
+        let tokens: [NameValuePair]
+        do throws(NameValuePair.Error) {
+            tokens = try NameValuePair.list(codeArray[..<semicolonIndex])
+        } catch {
+            throw Error.invalidNameValuePair(error)
+        }
+
+        self.init(__unchecked: (), tokens: tokens, timestamp: timestamp)
     }
 }
 

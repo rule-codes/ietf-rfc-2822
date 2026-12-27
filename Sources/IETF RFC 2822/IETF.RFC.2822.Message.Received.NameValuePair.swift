@@ -15,8 +15,13 @@ extension IETF.RFC.`2822`.Message.Received {
         }
 
         public init(name: String, value: String) throws(Error) {
-            guard name.utf8.allSatisfy({ $0 < 0x80 }) else { throw Error.invalidName(name) }
-            guard value.utf8.allSatisfy({ $0 < 0x80 }) else { throw Error.invalidValue(value) }
+            guard
+                !name.isEmpty,
+                name.utf8.allSatisfy({ ASCII.Classification.isVisible($0) && $0 != ASCII.Code.semicolon.underlying })
+            else { throw Error.invalidName(name) }
+            guard value.utf8.allSatisfy({ ASCII.Classification.isPrintable($0) }) else {
+                throw Error.invalidValue(value)
+            }
             self.init(__unchecked: (), name: name, value: value)
         }
     }
@@ -68,17 +73,20 @@ extension IETF.RFC.`2822`.Message.Received.NameValuePair: ASCII.Parseable {
         let name = codes.prefix { !IETF.RFC.`2822`.isBlank($0) }
         let value = codes.dropFirst(name.count).drop(while: IETF.RFC.`2822`.isBlank)
 
-        self.init(__unchecked: (), name: String(ascii: name), value: String(ascii: value))
+        try self.init(name: String(ascii: name), value: String(ascii: value))
     }
 }
 
 extension IETF.RFC.`2822`.Message.Received.NameValuePair {
 
-    static func list(_ codes: ArraySlice<ASCII.Code>) -> [Self] {
+    static func list(_ codes: ArraySlice<ASCII.Code>) throws(Error) -> [Self] {
         var pairs: [Self] = []
         var name: String?
         for word in codes.split(whereSeparator: IETF.RFC.`2822`.isBlank) {
             let text = String(ascii: word)
+            guard word.allSatisfy({ !$0.isControl }) else {
+                throw name == nil ? Error.invalidName(text) : Error.invalidValue(text)
+            }
             if let pending = name {
                 pairs.append(Self(__unchecked: (), name: pending, value: text))
                 name = nil
