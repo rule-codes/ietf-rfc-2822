@@ -170,25 +170,25 @@ extension IETF.RFC.`2822`.Timestamp {
     }
 
     public init(secondsSinceEpoch: Double) throws(Error) {
-        guard let sinceEpoch = Int(exactly: secondsSinceEpoch.rounded(.down)),
+        guard let sinceEpoch = Int64(exactly: secondsSinceEpoch.rounded(.down)),
             sinceEpoch >= -62_167_219_200 && sinceEpoch < 31_556_889_832_780_800
         else { throw Error.invalidComponent("secondsSinceEpoch", "\(secondsSinceEpoch)") }
 
         let seconds = sinceEpoch + 62_167_219_200
         let days = seconds / 86400
-        let secondsOfDay = seconds % 86400
+        let secondsOfDay = Int(seconds % 86400)
 
         let shifted = days + 146_037
         let dayOfEra = shifted % 146_097
         let yearOfEra = (dayOfEra - dayOfEra / 1460 + dayOfEra / 36524 - dayOfEra / 146_096) / 365
         let dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
-        let month = (5 * dayOfYear + 2) / 153
+        let month = Int((5 * dayOfYear + 2) / 153)
 
         try self.init(
-            validating: Self.dayOfWeek(afterMonday: (days + 5) % 7),
-            day: dayOfYear - (153 * month + 2) / 5 + 1,
+            validating: Self.dayOfWeek(afterMonday: Int((days + 5) % 7)),
+            day: Int(dayOfYear - (153 * Int64(month) + 2) / 5 + 1),
             month: Self.month(afterFebruary: month),
-            year: shifted / 146_097 * 400 + yearOfEra - (month < 10 ? 400 : 399),
+            year: Int(shifted / 146_097) * 400 + Int(yearOfEra) - (month < 10 ? 400 : 399),
             hour: secondsOfDay / 3600,
             minute: secondsOfDay % 3600 / 60,
             second: secondsOfDay % 60,
@@ -197,15 +197,17 @@ extension IETF.RFC.`2822`.Timestamp {
     }
 
     public var secondsSinceEpoch: Double {
+        let year = Int64(self.year)
         let leapDays = (year &+ 3) / 4 &- (year &+ 99) / 100 &+ (year &+ 399) / 400
-        let leapDay = month.rawValue > 2 && Self.isLeapYear(year) ? 1 : 0
-        let days = year &* 365 &+ leapDays &+ Self.daysBefore(month) &+ leapDay &+ day &- 1
+        let leapDay = month.rawValue > 2 && Self.isLeapYear(self.year) ? 1 : 0
+        let days = year &* 365 &+ leapDays &+ Int64(Self.daysBefore(month) &+ leapDay &+ day &- 1)
         let offset =
             switch zone {
             case .offset(let minutes): minutes
             case .unknown: 0
             }
-        return Double(days &* 86400 &+ hour &* 3600 &+ (minute &- offset) &* 60 &+ second &- 62_167_219_200)
+        let secondsOfDay = Int64(hour &* 3600 &+ (minute &- offset) &* 60 &+ second)
+        return Double(days &* 86400 &+ secondsOfDay &- 62_167_219_200)
     }
 }
 
