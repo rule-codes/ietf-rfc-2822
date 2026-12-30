@@ -2,7 +2,7 @@ public import Parser
 
 extension IETF.RFC.`2822`.Mailbox {
 
-    @frozen public struct Parse<Input: Collection.Slice.`Protocol`>: Sendable
+    @frozen public struct Parse<Input: Collection.Slice.`Protocol`>
     where Input: Sendable, Input.Element == UInt8 {
         @inlinable
         public init() {}
@@ -41,3 +41,6 @@ extension IETF.RFC.`2822`.Mailbox.Parse: Parsing {
         return Output(displayName: displayName, localPart: localPart, domain: domain)
     }
 }
+
+extension IETF.RFC.`2822`.Mailbox.Parse: Swift.Equatable where Input: Swift.Equatable {}
+extension IETF.RFC.`2822`.Mailbox.Parse: Swift.Hashable where Input: Swift.Hashable {}

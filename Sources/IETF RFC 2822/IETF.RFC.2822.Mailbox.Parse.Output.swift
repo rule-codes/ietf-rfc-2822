@@ -1,5 +1,5 @@
 extension IETF.RFC.`2822`.Mailbox.Parse {
-    @frozen public struct Output: Sendable {
+    @frozen public struct Output {
         public let displayName: Input?
         public let localPart: Input
         public let domain: Input
@@ -12,3 +12,6 @@ extension IETF.RFC.`2822`.Mailbox.Parse {
         }
     }
 }
+
+extension IETF.RFC.`2822`.Mailbox.Parse.Output: Swift.Equatable where Input: Swift.Equatable {}
+extension IETF.RFC.`2822`.Mailbox.Parse.Output: Swift.Hashable where Input: Swift.Hashable {}

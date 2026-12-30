@@ -2,7 +2,7 @@ public import Parser
 
 extension IETF.RFC.`2822`.AddrSpec {
 
-    @frozen public struct Parse<Input: Collection.Slice.`Protocol`>: Sendable
+    @frozen public struct Parse<Input: Collection.Slice.`Protocol`>
     where Input: Sendable, Input.Element == UInt8 {
         @inlinable
         public init() {}
@@ -47,3 +47,6 @@ extension IETF.RFC.`2822`.AddrSpec.Parse: Parsing {
         return Output(localPart: localPart, domain: domain)
     }
 }
+
+extension IETF.RFC.`2822`.AddrSpec.Parse: Swift.Equatable where Input: Swift.Equatable {}
+extension IETF.RFC.`2822`.AddrSpec.Parse: Swift.Hashable where Input: Swift.Hashable {}

@@ -1,5 +1,5 @@
 extension IETF.RFC.`2822`.AddrSpec.Parse {
-    @frozen public struct Output: Sendable {
+    @frozen public struct Output {
         public let localPart: Input
         public let domain: Input
 
@@ -10,3 +10,6 @@ extension IETF.RFC.`2822`.AddrSpec.Parse {
         }
     }
 }
+
+extension IETF.RFC.`2822`.AddrSpec.Parse.Output: Swift.Equatable where Input: Swift.Equatable {}
+extension IETF.RFC.`2822`.AddrSpec.Parse.Output: Swift.Hashable where Input: Swift.Hashable {}
