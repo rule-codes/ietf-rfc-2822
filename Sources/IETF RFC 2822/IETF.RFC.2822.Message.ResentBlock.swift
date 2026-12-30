@@ -208,7 +208,7 @@ extension IETF.RFC.`2822`.Message.ResentBlock: ASCII.Parseable {
                 let trimmed = IETF.RFC.`2822`.trimmed(piece)
                 guard !trimmed.isEmpty else { continue }
                 do throws(IETF.RFC.`2822`.Address.Error) {
-                    addresses.append(try IETF.RFC.`2822`.Address(ascii: trimmed.lazy.map(\.byte)))
+                    addresses.append(try IETF.RFC.`2822`.Address(ascii: trimmed.lazy.map { $0.byte }))
                 } catch {
                     throw Error.invalidAddress(field, value: String(ascii: trimmed))
                 }
@@ -230,7 +230,7 @@ extension IETF.RFC.`2822`.Message.ResentBlock: ASCII.Parseable {
 
             let fieldName = String(ascii: IETF.RFC.`2822`.trimmed(line[..<colonIndex])).lowercased()
             let fieldValueCodes = IETF.RFC.`2822`.trimmed(line[colonIndex...].dropFirst())
-            let fieldValueBytes = fieldValueCodes.lazy.map(\.byte)
+            let fieldValueBytes = fieldValueCodes.lazy.map { $0.byte }
 
             switch fieldName {
             case "resent-date":

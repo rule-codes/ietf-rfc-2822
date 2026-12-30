@@ -150,7 +150,7 @@ extension IETF.RFC.`2822`.Address {
         var addresses: [Self] = []
         for piece in IETF.RFC.`2822`.split(codes, at: ASCII.Code.comma) {
             let trimmed = IETF.RFC.`2822`.trimmed(piece)
-            if !trimmed.isEmpty { addresses.append(try Self(ascii: trimmed.lazy.map(\.byte))) }
+            if !trimmed.isEmpty { addresses.append(try Self(ascii: trimmed.lazy.map({ $0.byte }))) }
         }
         return addresses
     }

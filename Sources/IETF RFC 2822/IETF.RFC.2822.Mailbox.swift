@@ -42,7 +42,7 @@ extension IETF.RFC.`2822`.Mailbox {
         var mailboxes: [Self] = []
         for piece in IETF.RFC.`2822`.split(codes, at: ASCII.Code.comma) {
             let trimmed = IETF.RFC.`2822`.trimmed(piece)
-            if !trimmed.isEmpty { mailboxes.append(try Self(ascii: trimmed.lazy.map(\.byte))) }
+            if !trimmed.isEmpty { mailboxes.append(try Self(ascii: trimmed.lazy.map({ $0.byte }))) }
         }
         return mailboxes
     }
@@ -131,7 +131,7 @@ extension IETF.RFC.`2822`.Mailbox: ASCII.Parseable {
 
             let emailAddress: IETF.RFC.`2822`.AddrSpec
             do throws(IETF.RFC.`2822`.AddrSpec.Error) {
-                emailAddress = try IETF.RFC.`2822`.AddrSpec(ascii: tail[..<closeIndex].lazy.map(\.byte))
+                emailAddress = try IETF.RFC.`2822`.AddrSpec(ascii: tail[..<closeIndex].lazy.map { $0.byte })
             } catch {
                 throw Error.invalidAddrSpec(error)
             }

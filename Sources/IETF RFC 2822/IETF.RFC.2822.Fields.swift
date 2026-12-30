@@ -460,7 +460,7 @@ extension IETF.RFC.`2822`.Fields: ASCII.Parseable {
         func closeResentBlock() throws(Error) {
             guard !resentLines.isEmpty else { return }
             do throws(IETF.RFC.`2822`.Message.ResentBlock.Error) {
-                resentFields.append(try IETF.RFC.`2822`.Message.ResentBlock(ascii: resentLines.lazy.map(\.byte)))
+                resentFields.append(try IETF.RFC.`2822`.Message.ResentBlock(ascii: resentLines.lazy.map { $0.byte }))
             } catch {
                 throw Error.invalidResentBlock(error)
             }
@@ -469,7 +469,7 @@ extension IETF.RFC.`2822`.Fields: ASCII.Parseable {
         }
 
         for (fieldName, valueCodes) in headers {
-            let valueBytes = valueCodes.lazy.map(\.byte)
+            let valueBytes = valueCodes.lazy.map { $0.byte }
 
             if awaitingReceived
                 && (resentFieldNames[fieldName] != nil || originationFieldNames.contains(fieldName))

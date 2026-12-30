@@ -177,7 +177,7 @@ extension IETF.RFC.`2822`.Message.ID {
         var ids: [Self] = []
         for piece in IETF.RFC.`2822`.split(codes, at: ASCII.Code.space) {
             let trimmed = IETF.RFC.`2822`.trimmed(piece)
-            if trimmed.first == ASCII.Code.lessThanSign { ids.append(try Self(ascii: trimmed.lazy.map(\.byte))) }
+            if trimmed.first == ASCII.Code.lessThanSign { ids.append(try Self(ascii: trimmed.lazy.map({ $0.byte }))) }
         }
         return ids
     }

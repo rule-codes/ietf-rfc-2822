@@ -66,7 +66,7 @@ extension IETF.RFC.`2822`.Message.Path: ASCII.Parseable {
             throw Error.missingAngleBrackets(String(decoding: bytes, as: UTF8.self))
         }
 
-        let contentBytes = codes.dropFirst().dropLast().lazy.map(\.byte)
+        let contentBytes = codes.dropFirst().dropLast().lazy.map { $0.byte }
 
         if contentBytes.isEmpty {
             self.init(__unchecked: (), addrSpec: nil)

@@ -75,7 +75,7 @@ extension IETF.RFC.`2822`.Message.Received: ASCII.Parseable {
 
         let timestamp: IETF.RFC.`2822`.Timestamp
         do throws(IETF.RFC.`2822`.Timestamp.Error) {
-            timestamp = try IETF.RFC.`2822`.Timestamp(ascii: timestampCodes.lazy.map(\.byte))
+            timestamp = try IETF.RFC.`2822`.Timestamp(ascii: timestampCodes.lazy.map { $0.byte })
         } catch {
             throw Error.invalidTimestamp(error)
         }
