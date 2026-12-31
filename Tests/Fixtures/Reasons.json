@@ -1,31 +1,31 @@
 [
   {
     "place": "Sources/IETF RFC 2822/Collection.Slice.Protocol+IETF.RFC.2822.swift removePrefix call",
-    "digest": "a4da0855ac3d0402-b996e9a628956e13",
+    "digest": "dc2b82bb6a8dc95d-1d23895cfcd4825d",
     "claim": "safe",
     "reason": "self[end] is read only after 'end < endIndex' in the same while condition, and end starts at startIndex and only moves forward by formIndex(after:).",
-    "writer": 10022
+    "writer": 11711
   },
   {
     "place": "Sources/IETF RFC 2822/Collection.Slice.Protocol+IETF.RFC.2822.swift removePrefix call",
-    "digest": "4d9a6d08fe6a8359-b996e9a628956e13",
+    "digest": "7916ea2e99c6fec9-9674bce38c85aca5",
     "claim": "safe",
     "reason": "self[..<end]: end starts at startIndex and only moves by formIndex(after:) inside 'while end < endIndex', so it stays from startIndex to endIndex.",
-    "writer": 10022
+    "writer": 11711
   },
   {
     "place": "Sources/IETF RFC 2822/Collection.Slice.Protocol+IETF.RFC.2822.swift removePrefix call",
-    "digest": "46ded520172ba391-b996e9a628956e13",
+    "digest": "ec31593875268c21-353544b7e75f470c",
     "claim": "safe",
     "reason": "self[end...]: end starts at startIndex and only moves by formIndex(after:) inside 'while end < endIndex', so it stays from startIndex to endIndex.",
-    "writer": 10022
+    "writer": 11711
   },
   {
     "place": "Sources/IETF RFC 2822/IETF.RFC.2822.swift codes call",
-    "digest": "348edce969318db9-f63e395b11b96d33",
+    "digest": "348edce969318db9-69888bfbfd690268",
     "claim": "safe",
     "reason": "Every text handed to codes(_:) is ASCII. The initializers of AddrSpec.Domain and Message.ID and AddrSpec.validate(localPart:) call it after 'utf8.allSatisfy { $0 < 0x80 }'. The serializers hand over stored text that those checks, Mailbox.validateDisplayName, NameValuePair.init or Fields.validateUnstructured let through, or that String(ascii:) made from codes, and else literals of this package: field names and the abbreviations of days and months.",
-    "writer": 10303
+    "writer": 11711
   },
   {
     "place": "Sources/IETF RFC 2822/IETF.RFC.2822.Timestamp.swift IETF.RFC.`2822`.Timestamp.textCapacity result",
